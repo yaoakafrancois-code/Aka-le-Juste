@@ -25,8 +25,10 @@ Les fichiers se téléchargent sur la page **Releases** du dépôt GitHub (derni
    - le premier magasin.
 4. Cliquez sur **Terminer l'installation**. Le tableau de bord s'affiche : le logiciel est prêt.
 
-Si la coopérative gère plusieurs filières, le logiciel demande à chaque connexion l'activité sur laquelle vous
-travaillez. Le bouton ⇄ du menu permet d'en changer.
+À chaque connexion, le logiciel présente les trois cultures : **Café-Cacao**, **Hévéa** et **Palmier à huile**.
+Cliquez sur celle que vous voulez gérer. Une culture que la coopérative n'utilise pas encore s'active avec le bouton
+« Activer cette culture » (administrateur), qui demande le prix de la campagne. Le bouton ⇄ du menu ramène à cet
+écran à tout moment.
 
 Ensuite, CacaoCoop se lance avec l'icône **CacaoCoop** du bureau. Une fenêtre noire s'ouvre en même temps que le
 navigateur : **ne la fermez pas** pendant le travail. La fermer arrête le logiciel.

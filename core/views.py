@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.templatetags.static import static
@@ -101,6 +102,9 @@ def rapports(request):
     return render(request, "core/rapports.html", contexte)
 
 
+VERSION_LOGICIEL = "v" + (settings.BASE_DIR / "VERSION").read_text(encoding="ascii").strip()
+
+
 def manifeste(request):
     """Manifeste d'application web : permet d'installer CacaoCoop sur l'écran d'accueil (Android, tablette)."""
     coop = Cooperative.courante()
@@ -124,7 +128,7 @@ def manifeste(request):
 
 def service_worker(request):
     """Service worker : garde en cache le style et les icônes, et affiche une page d'attente hors connexion."""
-    reponse = render(request, "core/sw.js", {"version": "v3"}, content_type="application/javascript")
+    reponse = render(request, "core/sw.js", {"version": VERSION_LOGICIEL}, content_type="application/javascript")
     reponse["Cache-Control"] = "no-cache"
     return reponse
 

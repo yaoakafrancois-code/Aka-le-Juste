@@ -143,5 +143,5 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "core:tableau_de_bord"
+LOGIN_REDIRECT_URL = "core:choix_filiere"  # écran d'entrée : choix de la culture
 LOGOUT_REDIRECT_URL = "login"

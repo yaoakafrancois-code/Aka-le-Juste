@@ -155,6 +155,25 @@ class VuesTests(Donnees):
     def setUp(self):
         self.user = User.objects.create_superuser("admin", "admin@example.com", "motdepasse123")
         self.client.force_login(self.user)
+        session = self.client.session
+        session["filiere"] = "cafe_cacao"  # choix de la culture fait à l'entrée
+        session.save()
+
+    def test_entree_presente_les_trois_cultures(self):
+        session = self.client.session
+        session.pop("filiere", None)
+        session.save()
+        self.assertRedirects(self.client.get("/"), "/filiere/?suivant=/", fetch_redirect_response=False)
+        page = self.client.get("/filiere/")
+        for culture in ("Café-Cacao", "Hévéa", "Palmier à huile"):
+            self.assertContains(page, culture)
+        self.assertContains(page, "/filiere/activer/hevea/")  # culture pas encore activée
+        r = self.client.post("/filiere/activer/hevea/", {"prix_caoutchouc": "420"})
+        self.assertRedirects(r, "/")
+        self.assertEqual(Campagne.objects.get(produit="caoutchouc").prix_kg, Decimal("420"))
+        self.assertTrue(Programme.objects.filter(code="FSC").exists())
+        self.assertContains(self.client.get("/"), "HévéaCoop")
+        self.assertContains(self.client.get("/connexion/"), "Palmier à huile")
 
     def test_connexion_obligatoire(self):
         self.client.logout()

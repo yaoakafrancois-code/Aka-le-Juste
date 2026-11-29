@@ -16,8 +16,8 @@ Il fonctionne de deux façons, avec le même code :
 ## Trois filières
 
 À l'installation, la coopérative choisit son ou ses activités : **café-cacao**, **hévéa** ou **palmier à huile**.
-Une coopérative qui en gère plusieurs choisit l'activité sur laquelle elle travaille à chaque connexion, et peut en
-changer à tout moment avec le bouton ⇄ du menu. Tout le reste s'adapte à la filière choisie :
+À chaque connexion, l'écran d'entrée présente les trois cultures : on clique sur celle à gérer, et l'administrateur
+peut activer une culture pas encore utilisée. Le bouton ⇄ du menu ramène à cet écran à tout moment. Tout le reste s'adapte à la filière choisie :
 
 | | Café-cacao | Hévéa | Palmier à huile |
 |---|---|---|---|

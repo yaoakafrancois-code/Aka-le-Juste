@@ -1,19 +1,29 @@
 {% extends "base.html" %}
-{% block titre %}Choisir l'activité{% endblock %}
+{% block titre %}Choisir la culture{% endblock %}
 {% block contenu %}
 <div class="choix-filiere">
-  <h1>Quelle activité voulez-vous gérer ?</h1>
-  <p>{{ cooperative.nom }} gère plusieurs filières. Choisissez celle sur laquelle vous travaillez ; vous pourrez en changer
-  à tout moment depuis le menu.</p>
+  <h1>Quelle culture voulez-vous gérer ?</h1>
+  <p>{{ cooperative.nom }} — choisissez l'activité sur laquelle vous travaillez. Vous pourrez en changer à tout moment
+  avec le bouton ⇄ du menu.</p>
   <div class="tuiles">
-    {% for f in filieres %}
+    {% for f, active in toutes %}
+    {% if active %}
     <a class="tuile{% if f.code == courante %} active{% endif %}" style="--couleur: {{ f.couleur }}" href="?f={{ f.code }}{% if suivant %}&amp;suivant={{ suivant|urlencode }}{% endif %}">
       <span class="tuile-icone">{% if f.code == "cafe_cacao" %}☕{% elif f.code == "hevea" %}🌳{% else %}🌴{% endif %}</span>
       <strong>{{ f.nom }}</strong>
       <span>{{ f.marque }}</span>
+      <span class="badge vert">Ouvrir</span>
     </a>
+    {% else %}
+    <div class="tuile inactive" style="--couleur: {{ f.couleur }}">
+      <span class="tuile-icone">{% if f.code == "cafe_cacao" %}☕{% elif f.code == "hevea" %}🌳{% else %}🌴{% endif %}</span>
+      <strong>{{ f.nom }}</strong>
+      <span>{{ f.marque }}</span>
+      {% if user.is_staff %}<a class="btn petit secondaire" href="{% url 'core:activer_filiere' f.code %}">Activer cette culture</a>
+      {% else %}<span class="badge gris">Non activée – voir l'administrateur</span>{% endif %}
+    </div>
+    {% endif %}
     {% endfor %}
   </div>
-  {% if user.is_staff %}<p class="aide"><a href="{% url 'admin:core_cooperative_changelist' %}">Ajouter ou retirer une filière</a> (Paramètres → Coopérative).</p>{% endif %}
 </div>
 {% endblock %}
