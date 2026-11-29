@@ -6,9 +6,8 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from achats.models import Achat
-from core.models import Campagne, Magasin, Section
+from core.models import Campagne, Magasin, PrixDuJour, Section
 from paiements.models import Avance, Paiement, Prime, situation_producteur
-from core.models import PrixDuJour
 from producteurs.models import AugmentationQuota, CertificationProducteur, Parcelle, Producteur, Programme
 from stocks.models import Exportateur, LigneLot, Livraison, Lot, stock_par_magasin
 
@@ -23,7 +22,8 @@ class Donnees(TestCase):
         cls.section = Section.objects.create(nom="Gnamagui")
         cls.magasin = Magasin.objects.create(code="M01", nom="Central", capacite_kg=10000)
         cls.autre_magasin = Magasin.objects.create(code="M02", nom="Annexe")
-        cls.producteur = Producteur.objects.create(nom="Kouassi", prenoms="Jean", section=cls.section)
+        cls.producteur = Producteur.objects.create(nom="Kouassi", prenoms="Jean", section=cls.section,
+                                                   numero_carte_ccc="CI-000001")
         cls.parcelle = Parcelle.objects.create(producteur=cls.producteur, superficie_ha=Decimal("2.5"))
         # Un administrateur existe : l'assistant de première installation est terminé.
         User.objects.create_superuser("proprietaire", "proprietaire@example.com", "motdepasse-proprio")
@@ -412,27 +412,116 @@ class InstallationTests(TestCase):
         r = self.client.get("/achats/")
         self.assertRedirects(r, "/installation/")
         page = self.client.get("/installation/")
-        self.assertEqual(page.status_code, 200)
-        self.assertRegex(page.content.decode(), r'type="date"[^>]*value="\d{4}-\d{2}-\d{2}"')  # dates pré-remplies
+        self.assertContains(page, 'name="filieres" value="hevea"')  # choix de l'activité
         r = self.client.post("/installation/", {
-            "nom": "SCOOPS Espoir de Soubré", "code_ccc": "CCC-0042", "identifiant": "chef",
-            "mot_de_passe": "Cacao-2026!", "confirmation": "Cacao-2026!", "campagne": "2026-2027 principale",
-            "date_debut": "2026-10-01", "date_fin": "2027-03-31", "prix_kg": "2800",
-            "magasin_code": "M01", "magasin_nom": "Magasin central",
+            "filieres": ["cafe_cacao"], "nom": "SCOOPS Espoir de Soubré", "code_ccc": "CCC-0042",
+            "identifiant": "chef", "mot_de_passe": "Cacao-2026!", "confirmation": "Cacao-2026!",
+            "prix_cacao": "2800", "magasin_code": "M01", "magasin_nom": "Magasin central",
         })
         self.assertRedirects(r, "/")
         chef = User.objects.get(username="chef")
         self.assertTrue(chef.is_superuser)
         self.assertTrue(chef.groups.filter(name="Administrateur").exists())
-        self.assertEqual(Campagne.objects.active().prix_kg, Decimal("2800"))
+        campagne = Campagne.objects.get()
+        self.assertEqual((campagne.produit, campagne.prix_kg, campagne.date_debut.month), ("cacao", 2800, 10))
         self.assertEqual(Programme.objects.count(), 2)  # RA et ARS 1000 créés
         self.assertRedirects(self.client.get("/installation/"), "/")  # assistant fermé
 
     def test_mot_de_passe_trop_simple(self):
         r = self.client.post("/installation/", {
-            "nom": "Coop", "identifiant": "chef", "mot_de_passe": "1234", "confirmation": "1234",
-            "campagne": "C", "date_debut": "2026-10-01", "date_fin": "2027-03-31", "prix_kg": "2800",
-            "magasin_code": "M01", "magasin_nom": "Central",
+            "filieres": ["cafe_cacao"], "nom": "Coop", "identifiant": "chef", "mot_de_passe": "1234",
+            "confirmation": "1234", "prix_cacao": "2800", "magasin_code": "M01", "magasin_nom": "Central",
         })
         self.assertEqual(r.status_code, 200)
         self.assertFalse(User.objects.exists())
+
+
+@override_settings(ALLOWED_HOSTS=["testserver"])
+class FilieresTests(TestCase):
+    """Coopérative à plusieurs filières : choix de l'activité à l'entrée, données séparées par filière."""
+
+    def setUp(self):
+        from core import installation
+        from core.models import Cooperative
+
+        installation._installe = False
+        self.addCleanup(setattr, installation, "_installe", False)
+        r = self.client.post("/installation/", {
+            "filieres": ["cafe_cacao", "hevea", "palmier"], "nom": "Coop Sud", "identifiant": "chef",
+            "mot_de_passe": "Cacao-2026!", "confirmation": "Cacao-2026!", "prix_cacao": "2800",
+            "prix_caoutchouc": "400", "prix_regimes": "90", "magasin_code": "M01", "magasin_nom": "Central",
+        })
+        self.assertEqual(r.status_code, 302)
+        self.coop = Cooperative.objects.get()
+        self.magasin = Magasin.objects.get()
+        self.hevea = Campagne.objects.get(produit="caoutchouc")
+
+    def test_campagnes_et_programmes_par_filiere(self):
+        self.assertEqual(self.coop.filieres, "cafe_cacao,hevea,palmier")
+        self.assertEqual(set(Campagne.objects.values_list("produit", flat=True)), {"cacao", "caoutchouc", "regimes"})
+        self.assertEqual(self.hevea.date_debut.month, 1)  # hévéa : année civile
+        self.assertEqual(set(Programme.objects.values_list("code", flat=True)), {"RA", "ARS1000", "FSC", "RSPO"})
+        self.assertEqual(Programme.objects.get(code="RSPO").rendement_max_kg_ha, Decimal("15000"))
+
+    def test_choix_de_l_activite_a_l_entree(self):
+        self.client.logout()
+        self.client.login(username="chef", password="Cacao-2026!")
+        r = self.client.get("/achats/")
+        self.assertRedirects(r, "/filiere/?suivant=/achats/")
+        self.assertContains(self.client.get("/filiere/"), "Palmier à huile")
+        self.assertRedirects(self.client.get("/filiere/?f=hevea&suivant=/achats/"), "/achats/",
+                             fetch_redirect_response=False)
+        page = self.client.get("/")
+        self.assertContains(page, "HévéaCoop")
+        self.assertContains(page, "Caoutchouc")
+
+    def test_achats_separes_par_filiere(self):
+        producteur = Producteur.objects.create(nom="Assi", prenoms="Rose")
+        cacao = Campagne.objects.get(produit="cacao")
+        Achat.objects.create(campagne=cacao, producteur=producteur, magasin=self.magasin, poids_brut=101, tare=1)
+        a = Achat.objects.create(campagne=self.hevea, producteur=producteur, magasin=self.magasin, poids_brut=201,
+                                 tare=1, qualite="fonds_tasse", drc=Decimal("55"))
+        self.assertEqual(a.montant, Decimal("80000"))  # payé au poids humide : 200 kg × 400
+        self.client.get("/filiere/?f=hevea")
+        liste = self.client.get("/achats/")
+        self.assertEqual(liste.context["totaux"]["nombre"], 1)
+        # Hévéa payé au caoutchouc sec : 200 kg × 55 % = 110 kg secs.
+        Campagne.objects.filter(pk=self.hevea.pk).update(prix_sur_sec=True)
+        a.refresh_from_db()
+        a.save()
+        self.assertEqual(a.montant, Decimal("44000"))
+        self.client.get("/filiere/?f=cafe_cacao")
+        self.assertEqual(self.client.get("/achats/").context["totaux"]["nombre"], 1)
+
+    def test_carte_producteur_obligatoire_cafe_cacao(self):
+        sans_carte = Producteur.objects.create(nom="Yao", prenoms="Aya")
+        cacao = Campagne.objects.get(produit="cacao")
+        self.client.get("/filiere/?f=cafe_cacao")
+        donnees = {"date": "2026-10-20", "campagne": cacao.pk, "magasin": self.magasin.pk,
+                   "producteur": sans_carte.pk, "nombre_sacs": 1, "poids_brut": "60", "tare": "1",
+                   "refaction": "0", "qualite": "grade1"}
+        r = self.client.post("/achats/nouveau/", donnees)
+        self.assertContains(r, "carte du producteur est obligatoire")
+        self.assertFalse(Achat.objects.exists())
+        # L'hévéa n'exige pas la carte du CCC.
+        self.client.get("/filiere/?f=hevea")
+        r = self.client.post("/achats/nouveau/", {**donnees, "campagne": self.hevea.pk, "qualite": "fonds_tasse"})
+        self.assertEqual(r.status_code, 302)
+
+    def test_bordereau_usine_pour_l_hevea(self):
+        from stocks.models import Exportateur, LigneLot, Livraison, Lot
+
+        producteur = Producteur.objects.create(nom="Brou", prenoms="Eric")
+        a = Achat.objects.create(campagne=self.hevea, producteur=producteur, magasin=self.magasin, poids_brut=501,
+                                 tare=1, qualite="fonds_tasse")
+        lot = Lot.objects.create(magasin=self.magasin, campagne=self.hevea, drc=Decimal("54"))
+        LigneLot.placer(lot, a)
+        usine = Exportateur.objects.create(nom="Usine SAPH")
+        liv = Livraison.objects.create(exportateur=usine, poids_livre=500, prix_kg=450)
+        liv.lots.add(lot)
+        self.client.get("/filiere/?f=hevea")
+        page = self.client.get(f"/stocks/livraisons/{liv.pk}/connaissement/?exemplaires=1")
+        self.assertContains(page, "BORDEREAU DE LIVRAISON USINE")
+        self.assertContains(page, "Souche : Usine")
+        self.assertContains(page, "DRC")
+        self.assertNotContains(page, "SYDORE")

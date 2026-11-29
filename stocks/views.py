@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, TemplateView
 
 from achats.models import Achat
+from core.filieres import filiere_courante, produits_courants
 from core.models import Campagne, Cooperative, Magasin
 from core.vues import AccesMixin, Creation, Liste, Modification, Suppression, reponse_csv
 from producteurs.models import Programme
@@ -28,10 +29,11 @@ class Stock(AccesMixin, TemplateView):
         ctx.update(
             lignes=lignes,
             campagne=campagne,
-            campagnes=Campagne.objects.all(),
+            campagnes=Campagne.objects.de_la_filiere(),
             totaux={cle: sum(l[cle] for l in lignes) for cle in ("poids", "certifie", "non_certifie", "sacs",
                                                                   "hors_lot")},
-            lots_prets=Lot.objects.filter(statut="ferme").select_related("magasin", "programme"),
+            lots_prets=Lot.objects.filter(statut="ferme", campagne__produit__in=produits_courants())
+            .select_related("magasin", "programme"),
         )
         return ctx
 
@@ -51,8 +53,8 @@ class LotListe(Liste):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx.update(magasins=Magasin.objects.all(), campagnes=Campagne.objects.all(), statuts=Lot.STATUT_CHOICES,
-                   programmes=Programme.objects.all())
+        ctx.update(magasins=Magasin.objects.all(), campagnes=Campagne.objects.de_la_filiere(), statuts=Lot.STATUT_CHOICES,
+                   programmes=Programme.objects.de_la_filiere())
         return ctx
 
 
@@ -275,8 +277,8 @@ def connaissement(request, pk):
         "programme": premier.programme if premier else None,
         "magasins": sorted({lot.magasin.nom for lot in lots}),
         "nombre_producteurs": len(annexe),
-        "exemplaires": ["Coopérative", "Transporteur", "Exportateur", "Conseil du Café-Cacao"]
-        if request.GET.get("exemplaires") else [""],
+        "exemplaires": list(filiere_courante().souches) if request.GET.get("exemplaires") else [""],
+        "filiere_doc": premier.campagne.filiere if premier else filiere_courante(),
     })
 
 
@@ -286,7 +288,8 @@ def export_connaissements(request):
     """Données des expéditions au format tableur, pour la saisie dans le système du Conseil du Café-Cacao."""
     coop = Cooperative.courante()
     lignes = []
-    for l in Livraison.objects.select_related("exportateur").prefetch_related("lots__magasin", "lots__campagne"):
+    livraisons = Livraison.objects.filter(lots__campagne__produit__in=produits_courants()).distinct()
+    for l in livraisons.select_related("exportateur").prefetch_related("lots__magasin", "lots__campagne"):
         lot = l.premier_lot
         lignes.append([
             l.numero, l.numero_connaissement, l.date, lot.campagne if lot else "", coop.code_ccc, coop.nom,

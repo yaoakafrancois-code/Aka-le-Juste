@@ -18,7 +18,7 @@
 </table></div>
 <div class="carte"><div class="titre-page"><h2>Lots prêts à livrer</h2>{% if lots_prets %}<a class="btn vert" href="{% url 'stocks:livraison_creer' %}">Enregistrer une expédition</a>{% endif %}</div>
 <div class="tableau-conteneur"><table>
-  <thead><tr><th>Lot</th><th>Type</th><th>Magasin</th><th>Grade</th><th class="n">Sacs</th><th class="n">Poids (kg)</th></tr></thead>
-  <tbody>{% for lot in lots_prets %}<tr><td><a href="{{ lot.get_absolute_url }}">{{ lot }}</a></td><td>{% include "stocks/_badge_type.html" %}</td><td>{{ lot.magasin.nom }}</td><td>{{ lot.get_grade_display|default:"Analyse à faire" }}</td><td class="n">{{ lot.nombre_sacs }}</td><td class="n">{{ lot.poids_net|floatformat:"0g" }}</td></tr>{% empty %}<tr><td colspan="6" class="vide">Aucun lot fermé.</td></tr>{% endfor %}</tbody>
+  <thead><tr><th>Lot</th><th>Type</th><th>Magasin</th><th>Qualité</th><th class="n">Sacs</th><th class="n">Poids (kg)</th></tr></thead>
+  <tbody>{% for lot in lots_prets %}<tr><td><a href="{{ lot.get_absolute_url }}">{{ lot }}</a></td><td>{% include "stocks/_badge_type.html" %}</td><td>{{ lot.magasin.nom }}</td><td>{{ lot.resume_qualite|default:"Analyse à faire" }}</td><td class="n">{{ lot.nombre_sacs }}</td><td class="n">{{ lot.poids_net|floatformat:"0g" }}</td></tr>{% empty %}<tr><td colspan="6" class="vide">Aucun lot fermé.</td></tr>{% endfor %}</tbody>
 </table></div></div>
 {% endblock %}

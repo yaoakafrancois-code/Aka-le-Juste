@@ -1,3 +1,14 @@
+## Nouveautés
+
+- **Trois filières** : café-cacao, hévéa et palmier à huile. L'activité se choisit à l'installation, puis à chaque
+  connexion si la coopérative en gère plusieurs. Les produits, prix, qualités, certifications (RA, ARS 1000, FSC,
+  RSPO), normes de rendement et documents d'expédition s'adaptent à la filière.
+- **Alignement sur le système du Conseil du Café-Cacao** : carte du producteur obligatoire pour le café-cacao,
+  n° de transaction TPE, paiement électronique, scellés, connaissement en 3 souches et suivi de la validation SYDORE.
+- Hévéa : DRC et option de paiement au caoutchouc sec. Palmier : qualité des régimes (mûrs, verts, pourris).
+
+Mise à jour : lancez le nouvel installateur. Vos données sont conservées et rangées dans la filière café-cacao.
+
 ## Télécharger
 
 | Fichier | Pour quoi faire |

@@ -7,6 +7,7 @@ from django.db.models import Sum
 from django.urls import reverse
 from django.utils import timezone
 
+from core.filieres import CHOIX_QUALITES
 from core.models import Campagne, Magasin
 from producteurs.models import Parcelle, Producteur, Programme, certification_valide
 
@@ -24,11 +25,7 @@ class Achat(models.Model):
     estimée du producteur pour le programme) et une part non certifiée (conventionnelle).
     """
 
-    QUALITE_CHOICES = [
-        ("grade1", "Grade I"),
-        ("grade2", "Grade II"),
-        ("hors_standard", "Hors standard"),
-    ]
+    QUALITE_CHOICES = CHOIX_QUALITES
     SOURCE_PRIX_CHOICES = [
         ("campagne", "Prix fixé de la campagne"),
         ("jour", "Prix du jour"),
@@ -54,6 +51,14 @@ class Achat(models.Model):
         help_text="Déduction sur le poids pour humidité ou défauts.",
     )
     qualite = models.CharField("qualité", max_length=20, choices=QUALITE_CHOICES, default="grade1")
+    drc = models.DecimalField(
+        "DRC (%)", max_digits=5, decimal_places=2, null=True, blank=True,
+        help_text="Hévéa : teneur en caoutchouc sec (Dry Rubber Content).",
+    )
+    numero_transaction_tpe = models.CharField(
+        "n° de transaction TPE", max_length=60, blank=True,
+        help_text="Référence de la transaction faite avec la carte du producteur sur le terminal (TPE).",
+    )
     prix_kg = models.DecimalField("prix (FCFA/kg)", max_digits=10, decimal_places=2, blank=True,
                                   help_text="Laisser vide : prix du jour s'il existe, sinon prix fixé de la campagne.")
     source_prix = models.CharField("origine du prix", max_length=10, choices=SOURCE_PRIX_CHOICES,
@@ -65,7 +70,7 @@ class Achat(models.Model):
     )
     vendre_non_certifie = models.BooleanField(
         "acheter comme non certifié", default=False,
-        help_text="Cocher pour enregistrer tout le cacao en conventionnel, même si le producteur est certifié.",
+        help_text="Cocher pour enregistrer toute la livraison en conventionnel, même si le producteur est certifié.",
     )
     poids_net = models.DecimalField("poids net (kg)", max_digits=10, decimal_places=2, editable=False)
     poids_certifie = models.DecimalField("poids certifié (kg)", max_digits=10, decimal_places=2,
@@ -105,8 +110,16 @@ class Achat(models.Model):
         return self.poids_certifie > 0
 
     @property
+    def poids_facture(self):
+        """Poids payé : poids net, ou poids sec (net × DRC) pour l'hévéa payé au caoutchouc sec."""
+        if self.campagne.prix_sur_sec and self.drc:
+            return (self.poids_net * self.drc / 100).quantize(DEUX, rounding=ROUND_HALF_UP)
+        return self.poids_net
+
+    @property
     def montant_certifie(self):
-        return arrondi_franc(self.poids_certifie * self.prix_kg)
+        part = self.poids_certifie / self.poids_net if self.poids_net else 0
+        return arrondi_franc(self.montant * part)
 
     @property
     def montant_non_certifie(self):
@@ -161,7 +174,7 @@ class Achat(models.Model):
             self.prime_kg = Decimal("0")
         self.poids_certifie = certifie
         self.poids_non_certifie = self.poids_net - certifie
-        self.montant = arrondi_franc(self.poids_net * self.prix_kg)
+        self.montant = arrondi_franc(self.poids_facture * self.prix_kg)
         self.montant_prime = arrondi_franc(self.poids_certifie * self.prime_kg)
 
     def save(self, *args, **kwargs):

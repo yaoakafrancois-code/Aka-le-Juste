@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from django.urls import reverse, reverse_lazy
 from django.views.generic import DetailView, TemplateView
 
+from core.filieres import produits_courants
 from core.models import Campagne, Section
 from core.vues import AccesMixin, Creation, Liste, Modification, Suppression, reponse_csv
 from paiements.models import situation_producteur
@@ -22,7 +23,10 @@ class ProducteurListe(Liste):
     filtres = ("section", "actif")
 
     def get_queryset(self):
-        return super().get_queryset().select_related("section")
+        # Producteurs de la filière courante (parcelle de cette culture), et ceux sans parcelle encore saisie.
+        qs = super().get_queryset().filter(
+            Q(parcelles__culture__in=produits_courants()) | Q(parcelles__isnull=True)).distinct()
+        return qs.select_related("section")
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -41,7 +45,7 @@ class ProducteurDetail(AccesMixin, DetailView):
         filtre = {"campagne": campagne} if campagne else {}
         ctx.update(
             campagne=campagne,
-            campagnes=Campagne.objects.all(),
+            campagnes=Campagne.objects.de_la_filiere(),
             situation=situation_producteur(p, campagne),
             situation_globale=situation_producteur(p),
             parcelles=p.parcelles.all(),
@@ -80,7 +84,7 @@ class ParcelleListe(Liste):
     filtres = ("statut_eudr", "certifiee", "producteur__section")
 
     def get_queryset(self):
-        return super().get_queryset().select_related("producteur")
+        return super().get_queryset().filter(culture__in=produits_courants()).select_related("producteur")
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -172,7 +176,7 @@ def export_parcelles(request):
         [pa.code, pa.producteur.code, pa.producteur.nom_complet, pa.producteur.section or "", pa.localite,
          pa.superficie_ha, pa.latitude or "", pa.longitude or "", pa.polygone_geojson, pa.annee_creation or "",
          "oui" if pa.certifiee else "non", pa.get_statut_eudr_display()]
-        for pa in Parcelle.objects.select_related("producteur__section")
+        for pa in Parcelle.objects.filter(culture__in=produits_courants()).select_related("producteur__section")
     )
     return reponse_csv(
         "parcelles_tracabilite.csv",
@@ -214,7 +218,8 @@ def suivi_certifications(request):
     """Certifications filtrées, avec volume estimé, acheté et restant (contrôle du sur-achat certifié)."""
     g = request.GET
     campagne = Campagne.objects.filter(pk=g.get("campagne")).first() if g.get("campagne") else Campagne.objects.active()
-    qs = CertificationProducteur.objects.select_related("producteur__section", "programme", "campagne")
+    qs = CertificationProducteur.objects.filter(campagne__produit__in=produits_courants()).select_related(
+        "producteur__section", "programme", "campagne")
     if campagne:
         qs = qs.filter(campagne=campagne)
     for champ in ("programme", "statut"):
@@ -248,8 +253,8 @@ class CertificationListe(AccesMixin, TemplateView):
             t["quota"] += l["quota"]
             t["achete"] += l["achete"]
         ctx.update(
-            campagne=campagne, campagnes=Campagne.objects.all(), lignes=lignes,
-            programmes=Programme.objects.all(), statuts=CertificationProducteur.STATUT_CHOICES,
+            campagne=campagne, campagnes=Campagne.objects.de_la_filiere(), lignes=lignes,
+            programmes=Programme.objects.de_la_filiere(), statuts=CertificationProducteur.STATUT_CHOICES,
             par_programme=par_programme,
         )
         return ctx

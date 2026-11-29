@@ -3,6 +3,8 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from .filieres import CHOIX_FILIERES, CHOIX_PRODUITS, FILIERES, filiere, produit, produits_courants
+
 
 class Cooperative(models.Model):
     """Informations de la coopérative (une seule fiche par installation)."""
@@ -18,6 +20,14 @@ class Cooperative(models.Model):
     region = models.CharField("région", max_length=100, blank=True)
     departement = models.CharField("département", max_length=100, blank=True)
     sous_prefecture = models.CharField("sous-préfecture", max_length=100, blank=True)
+    filieres = models.CharField(
+        "filières", max_length=100, default="cafe_cacao",
+        help_text="Codes des filières gérées, séparés par des virgules : cafe_cacao, hevea, palmier.",
+    )
+    carte_producteur_obligatoire = models.BooleanField(
+        "carte du producteur obligatoire (café-cacao)", default=True,
+        help_text="Refuser un achat de café ou de cacao si le n° de carte du producteur n'est pas renseigné.",
+    )
     adresse = models.CharField(max_length=255, blank=True)
     telephone = models.CharField("téléphone", max_length=40, blank=True)
     email = models.EmailField(blank=True)
@@ -32,6 +42,11 @@ class Cooperative(models.Model):
     @classmethod
     def courante(cls):
         return cls.objects.first() or cls(nom="Ma coopérative")
+
+    @property
+    def liste_filieres(self):
+        codes = [c.strip() for c in (self.filieres or "").split(",") if c.strip() in FILIERES]
+        return [FILIERES[c] for c in codes] or [FILIERES["cafe_cacao"]]
 
 
 class PrixDuJour(models.Model):
@@ -63,21 +78,41 @@ class PrixDuJour(models.Model):
 
 
 class CampagneQuerySet(models.QuerySet):
-    def active(self):
-        return self.filter(active=True).order_by("-date_debut").first()
+    def de_la_filiere(self, code_filiere=None):
+        """Campagnes des produits de la filière demandée (par défaut : la filière courante)."""
+        return self.filter(produit__in=filiere(code_filiere).produits)
+
+    def active(self, produit=None):
+        """Campagne active d'un produit, sinon du premier produit de la filière courante qui en a une."""
+        actives = self.filter(active=True)
+        if produit:
+            return actives.filter(produit=produit).order_by("-date_debut").first()
+        for code in produits_courants():
+            campagne = actives.filter(produit=code).order_by("-date_debut").first()
+            if campagne:
+                return campagne
+        return None
 
 
 class Campagne(models.Model):
     """Campagne de commercialisation (principale ou intermédiaire) avec son prix bord champ."""
 
     libelle = models.CharField("libellé", max_length=60, unique=True, help_text="Ex. : 2026-2027 principale")
+    produit = models.CharField(
+        max_length=20, choices=CHOIX_PRODUITS, default="cacao",
+        help_text="Produit acheté pendant cette campagne : il détermine la filière (café-cacao, hévéa, palmier).",
+    )
     date_debut = models.DateField("date de début")
     date_fin = models.DateField("date de fin")
     prix_kg = models.DecimalField(
         "prix bord champ (FCFA/kg)", max_digits=10, decimal_places=2, default=Decimal("0")
     )
     active = models.BooleanField(
-        default=False, help_text="Campagne utilisée par défaut pour les nouveaux achats."
+        default=False, help_text="Campagne utilisée par défaut pour les nouveaux achats de ce produit."
+    )
+    prix_sur_sec = models.BooleanField(
+        "prix au kg de caoutchouc sec", default=False,
+        help_text="Hévéa : le montant est calculé sur le poids sec (poids net × DRC) au lieu du poids humide.",
     )
 
     objects = CampagneQuerySet.as_manager()
@@ -95,7 +130,15 @@ class Campagne(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         if self.active:
-            Campagne.objects.exclude(pk=self.pk).filter(active=True).update(active=False)
+            Campagne.objects.exclude(pk=self.pk).filter(active=True, produit=self.produit).update(active=False)
+
+    @property
+    def infos_produit(self):
+        return produit(self.produit)
+
+    @property
+    def filiere(self):
+        return filiere(self.infos_produit.filiere)
 
     def prix_applicable(self, jour, magasin=None):
         """Prix du jour (du magasin, sinon général) s'il existe, sinon prix fixé de la campagne."""

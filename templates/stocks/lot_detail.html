@@ -21,21 +21,21 @@
   <div class="indicateur"><div class="libelle">Magasin</div><div class="valeur" style="font-size:1.1rem">{{ lot.magasin.nom }}</div><div class="detail">Campagne {{ lot.campagne }}</div></div>
   <div class="indicateur {% if lot.certifie %}vert{% endif %}"><div class="libelle">Type de produit</div><div class="valeur" style="font-size:1.1rem">{{ lot.type_produit }}</div>{% if lot.programme.numero_certificat %}<div class="detail">Certificat {{ lot.programme.numero_certificat }}</div>{% endif %}</div>
   <div class="indicateur orange"><div class="libelle">Poids net</div><div class="valeur">{{ lot.poids_net|floatformat:"0g" }} kg</div><div class="detail">environ {{ lot.nombre_sacs }} sacs · valeur d'achat {{ lot.valeur_achat|floatformat:"0g" }} F</div></div>
-  <div class="indicateur {% if lot.grade == 'grade1' %}vert{% elif lot.grade %}rouge{% endif %}"><div class="libelle">Qualité</div><div class="valeur" style="font-size:1.1rem">{{ lot.get_grade_display|default:"Analyse à faire" }}</div><div class="detail">{{ producteurs|length }} producteurs d'origine</div></div>
+  <div class="indicateur {% if lot.grade == 'grade1' %}vert{% elif lot.grade %}rouge{% endif %}"><div class="libelle">Qualité</div><div class="valeur" style="font-size:1.1rem">{{ lot.resume_qualite|default:"Analyse à faire" }}</div><div class="detail">{{ producteurs|length }} producteurs d'origine</div></div>
 </div>
 {% for liv in lot.livraisons.all %}<p>Expédié le {{ liv.date|date:"d/m/Y" }} à {{ liv.exportateur }} — <a href="{{ liv.get_absolute_url }}">{{ liv }}</a>{% if liv.numero_connaissement %} (connaissement {{ liv.numero_connaissement }}){% endif %}</p>{% endfor %}
 
 <div class="carte">
-  <h2>Analyse qualité (épreuve à la coupe)</h2>
+  <h2>Analyse qualité{% if lot.campagne.infos_produit.analyse == "cacao" %} (épreuve à la coupe){% endif %}</h2>
   {% for a in lot.alertes_qualite %}<ul class="messages"><li class="warning">{{ a }}</li></ul>{% endfor %}
   {% if lot.statut != "livre" %}
   <form method="post" action="{% url 'stocks:lot_qualite' lot.pk %}">{% csrf_token %}
     {% with form=form_qualite %}{% include "_champs.html" %}{% endwith %}
-    <p class="aide" style="color:var(--doux)">Grade I : moisies ≤ 3 %, ardoisées ≤ 3 %, autres défauts ≤ 3 %. Grade II : ≤ 4 %, ≤ 8 %, ≤ 6 %. Humidité ≤ 8 %. Seuils à confirmer avec la réglementation en vigueur.</p>
+    {% if lot.campagne.infos_produit.analyse == "cacao" %}<p class="aide" style="color:var(--doux)">Grade I : moisies ≤ 3 %, ardoisées ≤ 3 %, autres défauts ≤ 3 %. Grade II : ≤ 4 %, ≤ 8 %, ≤ 6 %. Humidité ≤ 8 %. Seuils à confirmer avec la réglementation en vigueur.</p>{% endif %}
     <div class="pied-formulaire"><button class="btn" type="submit">Enregistrer l'analyse</button></div>
   </form>
   {% else %}
-  <dl class="fiche"><dt>Date</dt><dd>{{ lot.date_analyse|date:"d/m/Y"|default:"–" }}</dd><dt>Humidité</dt><dd>{{ lot.humidite|default:"–" }} %</dd><dt>Grainage</dt><dd>{{ lot.grainage|default:"–" }}</dd><dt>Moisies / ardoisées / défauts</dt><dd>{{ lot.taux_moisi|default:"–" }} % / {{ lot.taux_ardoise|default:"–" }} % / {{ lot.taux_defauts|default:"–" }} %</dd><dt>Grade</dt><dd>{{ lot.get_grade_display|default:"–" }}</dd></dl>
+  <dl class="fiche">{% for champ in form_qualite %}<dt>{{ champ.label }}</dt><dd>{{ champ.value|default:"–" }}</dd>{% endfor %}</dl>
   {% endif %}
 </div>
 

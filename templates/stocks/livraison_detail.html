@@ -4,16 +4,16 @@
 <div class="titre-page">
   <h1>Expédition {{ object.numero }}</h1>
   <div class="actions">
-    <a class="btn" href="{% url 'stocks:connaissement' object.pk %}">Imprimer le connaissement</a>
-    <a class="btn secondaire" href="{% url 'stocks:connaissement' object.pk %}?exemplaires=1">4 exemplaires</a>
+    <a class="btn" href="{% url 'stocks:connaissement' object.pk %}">Imprimer : {{ filiere.document_expedition|lower }}</a>
+    <a class="btn secondaire" href="{% url 'stocks:connaissement' object.pk %}?exemplaires=1">{{ filiere.souches|length }} souches</a>
     <a class="btn secondaire" href="{% url 'stocks:livraison_tracabilite' object.pk %}">Traçabilité (CSV)</a>
     <a class="btn secondaire" href="{% url 'stocks:livraison_modifier' object.pk %}">Modifier / saisir la réception</a>
     <a class="btn danger" href="{% url 'stocks:livraison_supprimer' object.pk %}">Supprimer</a>
   </div>
 </div>
 <div class="grille">
-  <div class="indicateur"><div class="libelle">Connaissement</div><div class="valeur" style="font-size:1.1rem">{{ object.numero_connaissement|default:"À renseigner" }}</div><div class="detail">{{ object.date|date:"d/m/Y" }} · {{ object.get_destination_display }}</div></div>
-  <div class="indicateur"><div class="libelle">Exportateur</div><div class="valeur" style="font-size:1.1rem">{{ object.exportateur }}</div></div>
+  <div class="indicateur"><div class="libelle">{{ filiere.document_expedition }}{% if filiere.connaissement_ccc %} · SYDORE : {{ object.get_statut_sydore_display }}{% endif %}</div><div class="valeur" style="font-size:1.1rem">{{ object.numero_connaissement|default:"À renseigner" }}</div><div class="detail">{{ object.date|date:"d/m/Y" }} · {{ object.get_destination_display }}</div></div>
+  <div class="indicateur"><div class="libelle">{{ filiere.acheteur }}</div><div class="valeur" style="font-size:1.1rem">{{ object.exportateur }}</div></div>
   <div class="indicateur vert"><div class="libelle">Produit</div><div class="valeur" style="font-size:1.1rem">{{ object.type_produit }}</div><div class="detail">{{ object.grade|default:"Grade non déterminé" }}</div></div>
   <div class="indicateur orange"><div class="libelle">Poids net expédié</div><div class="valeur">{{ object.poids_livre|floatformat:"0g" }} kg</div><div class="detail">{{ object.nombre_sacs|default:"–" }} sacs</div></div>
   <div class="indicateur {% if object.ecart_poids < 0 %}rouge{% endif %}"><div class="libelle">{% if object.poids_reconnu is not None %}Reconnu à l'arrivée{% else %}Réception non saisie{% endif %}</div><div class="valeur">{{ object.poids_final|floatformat:"0g" }} kg</div><div class="detail">Écart / stock : {{ object.ecart_poids|floatformat:"2g" }} kg · {{ object.montant|floatformat:"0g" }} F</div></div>

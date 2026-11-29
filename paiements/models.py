@@ -3,6 +3,7 @@ from django.db import models
 from django.db.models import Sum
 from django.utils import timezone
 
+from core.filieres import produits_courants
 from core.models import Campagne
 from producteurs.models import Producteur
 
@@ -11,6 +12,7 @@ MODE_CHOICES = [
     ("mobile_money", "Mobile Money"),
     ("cheque", "Chèque"),
     ("virement", "Virement bancaire"),
+    ("tpe", "Paiement électronique (TPE / carte producteur)"),
 ]
 
 
@@ -100,6 +102,8 @@ def situation_producteur(producteur, campagne=None):
     def total(qs, champ="montant"):
         if campagne is not None:
             qs = qs.filter(campagne=campagne)
+        else:  # comptes tenus par filière : un producteur de cacao et d'hévéa a deux soldes
+            qs = qs.filter(campagne__produit__in=produits_courants())
         return qs.aggregate(t=Sum(champ))["t"] or 0
 
     achats = total(producteur.achats.all())

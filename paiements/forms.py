@@ -9,6 +9,7 @@ from .models import Avance, Paiement, Prime, situation_producteur
 class AvecCampagneActive(FormulaireStyle):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["campagne"].queryset = Campagne.objects.de_la_filiere()
         if not self.instance.pk:
             self.fields["campagne"].initial = Campagne.objects.active()
 

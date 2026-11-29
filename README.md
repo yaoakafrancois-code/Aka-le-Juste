@@ -1,4 +1,4 @@
-# CacaoCoop – Gestion des achats et de la collecte de cacao
+# CacaoCoop – Gestion des coopératives café-cacao, hévéa et palmier à huile
 
 Logiciel de gestion pour les coopératives cacaoyères : producteurs et parcelles, pesées et achats bord champ,
 paiements et avances, stocks, lots et livraisons aux exportateurs, avec traçabilité jusqu'à la parcelle (EUDR).
@@ -12,6 +12,43 @@ Il fonctionne de deux façons, avec le même code :
   son propre Python. Rien à installer.
 - **Tablette et smartphone Android** : l'interface s'adapte aux petits écrans et s'installe sur l'écran
   d'accueil. La tablette se connecte à l'ordinateur de la coopérative par le Wi-Fi, ou au serveur web.
+
+## Trois filières
+
+À l'installation, la coopérative choisit son ou ses activités : **café-cacao**, **hévéa** ou **palmier à huile**.
+Une coopérative qui en gère plusieurs choisit l'activité sur laquelle elle travaille à chaque connexion, et peut en
+changer à tout moment avec le bouton ⇄ du menu. Tout le reste s'adapte à la filière choisie :
+
+| | Café-cacao | Hévéa | Palmier à huile |
+|---|---|---|---|
+| Produits | cacao (fèves), café | caoutchouc (fonds de tasse, latex…) | régimes de graines de palme |
+| Campagne | 1er octobre → 30 septembre | année civile | année civile |
+| Prix | prix bord champ garanti (CCC) | prix mensuel ; option « payé au caoutchouc sec » (poids × DRC) | prix des régimes (interprofession) |
+| Certifications créées | Rainforest Alliance, ARS 1000 | FSC | RSPO |
+| Norme de rendement par défaut | 1 000 kg/ha | 2 500 kg/ha | 15 000 kg/ha |
+| Qualité des lots | grades I / II (moisies, ardoisées, défauts, humidité, grainage) | DRC, humidité, impuretés | % de régimes mûrs, verts, pourris |
+| Document d'expédition | connaissement CCC (3 souches, statut SYDORE, scellés) | bordereau de livraison usine | bon de livraison huilerie |
+| Carte du producteur | obligatoire (CCC) | – | – |
+
+Chaque filière a ses propres campagnes, achats, lots, expéditions et soldes producteurs. Un même producteur peut
+livrer plusieurs filières : ses parcelles portent leur culture, et seules les parcelles de la bonne culture
+comptent dans son quota certifiable.
+
+### Alignement sur le système du Conseil du Café-Cacao
+
+Ce qui est repris du système national de traçabilité :
+
+- La **carte du producteur** est obligatoire pour chaque achat de café-cacao (on peut désactiver ce contrôle dans
+  Paramètres → Coopérative). Le **n° de transaction TPE** se saisit sur la pesée, et le mode de paiement
+  « Paiement électronique (TPE / carte producteur) » existe.
+- Les **scellés** des sacs se notent sur les lots et sur l'expédition.
+- Le **connaissement** est imprimé en **3 souches** (fournisseur, Conseil du Café-Cacao, récepteur). Il indique le
+  propriétaire, l'origine, la quantité, la qualité, la destination, le véhicule, le transporteur et le chauffeur, et
+  l'acheteur intermédiaire s'il y en a un. Le **statut de validation dans SYDORE** (coopérative, acheteur,
+  exportateur) se suit sur l'expédition.
+
+La saisie officielle reste à faire dans les plateformes du CCC (SYDORE, SIGEC), accessibles par carte à puce : le
+logiciel prépare les données et le document papier, sans s'y connecter.
 
 ## Installer CacaoCoop
 

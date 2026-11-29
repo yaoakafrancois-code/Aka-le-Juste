@@ -2,17 +2,33 @@
 {% block titre %}Installation{% endblock %}
 {% block contenu %}
 <div class="installation">
-  <h1>Bienvenue dans CacaoCoop</h1>
-  <p>Première utilisation : renseignez votre coopérative et créez le compte administrateur.
+  <h1>Bienvenue</h1>
+  <p>Première utilisation : choisissez l'activité de votre coopérative, puis créez le compte administrateur.
   Tout pourra être modifié ensuite dans le menu <strong>Paramètres</strong>.</p>
   <form method="post" novalidate>{% csrf_token %}
     {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    <fieldset class="carte">
+      <legend>1. Votre activité</legend>
+      <p class="aide">Cochez la ou les filières de votre coopérative. Le vocabulaire, les prix, les normes, les
+      certifications et les documents d'expédition s'adaptent à ce choix.</p>
+      <div class="tuiles">
+        {% for f in filieres %}
+        <label class="tuile" style="--couleur: {{ f.couleur }}">
+          <span class="tuile-icone">{% if f.code == "cafe_cacao" %}☕{% elif f.code == "hevea" %}🌳{% else %}🌴{% endif %}</span>
+          <strong>{{ f.nom }}</strong>
+          <span>{{ f.organe }}</span>
+          <input type="checkbox" name="filieres" value="{{ f.code }}" {% if f.code in form.filieres.value %}checked{% endif %}>
+        </label>
+        {% endfor %}
+      </div>
+      {% if form.filieres.errors %}<ul class="erreur">{% for e in form.filieres.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </fieldset>
     {% for titre, champs in sections %}
     <fieldset class="carte">
-      <legend>{{ forloop.counter }}. {{ titre }}</legend>
+      <legend>{{ forloop.counter|add:1 }}. {{ titre }}</legend>
       <div class="formulaire">
         {% for champ in champs %}
-        <div class="champ">
+        <div class="champ" data-champ="{{ champ.name }}">
           {% if champ.widget_type == 'checkbox' %}<label>{{ champ }} {{ champ.label }}</label>
           {% else %}<label for="{{ champ.id_for_label }}">{{ champ.label }}{% if champ.field.required %} *{% endif %}</label>{{ champ }}{% endif %}
           {% if champ.help_text %}<span class="aide">{{ champ.help_text }}</span>{% endif %}
@@ -25,4 +41,24 @@
     <button class="btn" type="submit" style="font-size:1.1rem;padding:.7rem 1.4rem">Terminer l'installation</button>
   </form>
 </div>
+{% endblock %}
+{% block scripts %}
+{{ produits_par_filiere|json_script:"produits-par-filiere" }}
+<script>
+(function () {
+  // N'afficher que les champs utiles aux filières cochées (prix par produit, code CCC).
+  var produits = JSON.parse(document.getElementById("produits-par-filiere").textContent);
+  function majChamps() {
+    var coches = Array.prototype.map.call(document.querySelectorAll("input[name=filieres]:checked"), function (c) { return c.value; });
+    var utiles = {};
+    coches.forEach(function (f) { produits[f].forEach(function (p) { utiles["prix_" + p] = true; }); });
+    ["prix_cacao", "prix_cafe", "prix_caoutchouc", "prix_regimes"].forEach(function (nom) {
+      document.querySelector("[data-champ=" + nom + "]").hidden = !utiles[nom];
+    });
+    document.querySelector("[data-champ=code_ccc]").hidden = coches.indexOf("cafe_cacao") === -1;
+  }
+  document.querySelectorAll("input[name=filieres]").forEach(function (c) { c.addEventListener("change", majChamps); });
+  majChamps();
+})();
+</script>
 {% endblock %}

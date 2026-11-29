@@ -15,17 +15,19 @@
   <div><span>dont certifié</span><strong id="calc-cert">–</strong></div>
   <div><span>dont non certifié</span><strong id="calc-conv">–</strong></div>
   <div><span>Prix appliqué</span><strong id="calc-prix">–</strong></div>
-  <div><span>Montant cacao</span><strong id="calc-montant">–</strong></div>
+  <div><span>Montant achat</span><strong id="calc-montant">–</strong></div>
   <div><span>Prime certification</span><strong id="calc-prime">–</strong></div>
 </div>
 {% endblock %}
 {% block scripts %}
 {{ prix_campagnes|json_script:"prix-campagnes" }}
 {{ prix_du_jour|json_script:"prix-du-jour" }}
+{{ campagnes_sec|json_script:"campagnes-sec" }}
 <script>
 (function () {
   var prixCampagnes = JSON.parse(document.getElementById("prix-campagnes").textContent || "{}");
   var prixDuJour = JSON.parse(document.getElementById("prix-du-jour").textContent || "[]");
+  var campagnesSec = JSON.parse(document.getElementById("campagnes-sec").textContent || "[]");
   var infos = { certifications: [] };
   var restantInitial = {{ restant_initial|unlocalize }};  // part certifiée déjà comptée pour cet achat (modification)
   var $ = function (id) { return document.getElementById(id); };
@@ -65,13 +67,16 @@
     $("calc-cert").textContent = fmt(certifie, 2) + " kg" + (cert && certifie > 0 ? " (" + cert.code + ")" : "");
     $("calc-conv").textContent = fmt(net - certifie, 2) + " kg";
     $("calc-prix").textContent = fmt(prix, 0) + " F/kg" + ($("id_prix_kg").value ? " (saisi)" : " – " + ap.source);
-    $("calc-montant").textContent = fmt(Math.round(net * prix), 0) + " F";
+    // Hévéa payé au caoutchouc sec : poids payé = poids net × DRC.
+    var facture = net;
+    if ($("id_drc") && campagnesSec.indexOf($("id_campagne").value) !== -1 && nombre("id_drc") > 0) facture = net * nombre("id_drc") / 100;
+    $("calc-montant").textContent = fmt(Math.round(facture * prix), 0) + " F" + (facture !== net ? " (sur " + fmt(facture, 2) + " kg secs)" : "");
     $("calc-prime").textContent = fmt(Math.round(certifie * (cert ? cert.prime_kg : 0)), 0) + " F";
 
     var bloc = $("bloc-certification");
     bloc.hidden = !$("id_producteur").value;
     if (!infos.certifications.length) {
-      bloc.innerHTML = "<div><span>Certification</span><strong>Producteur non certifié pour cette campagne : tout le cacao est acheté en conventionnel.</strong></div>";
+      bloc.innerHTML = "<div><span>Certification</span><strong>Producteur non certifié pour cette campagne : tout est acheté en conventionnel.</strong></div>";
       return;
     }
     bloc.innerHTML = infos.certifications.map(function (c) {
@@ -98,7 +103,7 @@
     fiche.hidden = false;
     fiche.innerHTML =
       "<div><span>Producteur</span><strong>" + echapper(infos.nom) + " (" + echapper(infos.code) + ")</strong></div>" +
-      "<div><span>N° carte producteur</span><strong class='" + (infos.carte ? "" : "negatif") + "'>" + (infos.carte ? echapper(infos.carte) : "Non renseigné") + "</strong></div>" +
+      "<div><span>N° carte producteur</span><strong class='" + (infos.carte ? "" : "negatif") + "'>" + (infos.carte ? echapper(infos.carte) : "Non renseigné{% if filiere.carte_producteur_obligatoire and cooperative.carte_producteur_obligatoire %} : obligatoire (CCC){% endif %}") + "</strong></div>" +
       "<div><span>Section / village</span><strong>" + echapper(infos.section || "–") + " / " + echapper(infos.village || "–") + "</strong></div>" +
       "<div><span>Superficie totale</span><strong>" + fmt(infos.superficie, 2) + " ha</strong></div>";
   }
@@ -147,7 +152,8 @@
       .catch(function () { calculer(); });
   }
 
-  ["id_poids_brut", "id_tare", "id_refaction", "id_prix_kg", "id_date", "id_magasin", "id_programme", "id_vendre_non_certifie"].forEach(function (id) {
+  ["id_poids_brut", "id_tare", "id_refaction", "id_prix_kg", "id_date", "id_magasin", "id_programme", "id_vendre_non_certifie", "id_drc"].forEach(function (id) {
+    if (!$(id)) return;
     $(id).addEventListener("input", calculer);
     $(id).addEventListener("change", calculer);
   });

@@ -6,6 +6,7 @@ from django.db.models import Sum
 from django.urls import reverse
 from django.utils import timezone
 
+from core.filieres import produits_courants
 from core.models import Campagne, Magasin
 from producteurs.models import Programme
 
@@ -25,13 +26,16 @@ class Exportateur(models.Model):
 
     nom = models.CharField(max_length=150, unique=True)
     numero_agrement = models.CharField("n° d'agrément", max_length=60, blank=True)
-    code_ccc = models.CharField("code exportateur (CCC)", max_length=60, blank=True)
+    code_ccc = models.CharField("code acheteur (CCC)", max_length=60, blank=True,
+                                help_text="Café-cacao : code de l'exportateur auprès du Conseil du Café-Cacao.")
     contact = models.CharField(max_length=100, blank=True)
     telephone = models.CharField("téléphone", max_length=40, blank=True)
     adresse = models.CharField(max_length=255, blank=True)
 
     class Meta:
         ordering = ["nom"]
+        verbose_name = "acheteur (exportateur, usine, huilerie)"
+        verbose_name_plural = "acheteurs (exportateurs, usines, huileries)"
 
     def __str__(self):
         return self.nom
@@ -73,6 +77,18 @@ class Lot(models.Model):
     taux_defauts = models.DecimalField(
         "fèves mitées, germées ou plates (%)", max_digits=5, decimal_places=2, null=True, blank=True
     )
+    # Hévéa
+    drc = models.DecimalField("DRC moyen (%)", max_digits=5, decimal_places=2, null=True, blank=True)
+    taux_impuretes = models.DecimalField("impuretés (%)", max_digits=5, decimal_places=2, null=True, blank=True)
+    # Palmier à huile
+    taux_murs = models.DecimalField("régimes mûrs (%)", max_digits=5, decimal_places=2, null=True, blank=True)
+    taux_verts = models.DecimalField("régimes verts (%)", max_digits=5, decimal_places=2, null=True, blank=True)
+    taux_pourris = models.DecimalField("régimes pourris / vides (%)", max_digits=5, decimal_places=2, null=True,
+                                       blank=True)
+    numeros_scelles = models.TextField(
+        "n° des scellés", blank=True,
+        help_text="Numéros des scellés posés sur les sacs du lot (un par ligne, ou une plage : SC001-SC120).",
+    )
     grade = models.CharField(max_length=15, choices=GRADE_CHOICES, blank=True,
                              help_text="Calculé automatiquement quand l'analyse est complète.")
     observations = models.TextField(blank=True)
@@ -105,7 +121,9 @@ class Lot(models.Model):
         return f"Certifié {self.programme.code}" if self.programme_id else "Conventionnel (non certifié)"
 
     def grade_calcule(self):
-        """Grade selon l'analyse ; None si l'analyse est incomplète."""
+        """Grade selon l'analyse (cacao) ; None si l'analyse est incomplète ou le produit n'a pas de grade."""
+        if self.campagne_id and self.campagne.infos_produit.analyse != "cacao":
+            return None
         valeurs = {"moisi": self.taux_moisi, "ardoise": self.taux_ardoise, "defauts": self.taux_defauts}
         if any(v is None for v in valeurs.values()):
             return None
@@ -115,6 +133,16 @@ class Lot(models.Model):
             if all(valeurs[k] <= limites[k] for k in limites):
                 return grade
         return "hors_standard"
+
+    @property
+    def resume_qualite(self):
+        """Qualité en quelques mots : grade (cacao), DRC (hévéa) ou part de régimes mûrs (palmier)."""
+        analyse = self.campagne.infos_produit.analyse if self.campagne_id else ""
+        if analyse == "hevea":
+            return f"DRC {self.drc} %" if self.drc is not None else ""
+        if analyse == "palmier":
+            return f"{self.taux_murs} % de régimes mûrs" if self.taux_murs is not None else ""
+        return self.get_grade_display()
 
     @property
     def alertes_qualite(self):
@@ -185,7 +213,7 @@ class Livraison(models.Model):
     DESTINATION_CHOICES = [
         ("abidjan", "Port d'Abidjan"),
         ("san_pedro", "Port de San Pedro"),
-        ("usine", "Usine de transformation"),
+        ("usine", "Usine / huilerie"),
         ("autre", "Autre"),
     ]
 
@@ -209,6 +237,22 @@ class Livraison(models.Model):
         help_text="Poids constaté par l'exportateur (pont-bascule) ; à compléter au retour du camion.",
     )
     numero_ticket_pesee = models.CharField("n° ticket de pesée (arrivée)", max_length=60, blank=True)
+    acheteur = models.CharField(
+        "acheteur / intermédiaire", max_length=150, blank=True,
+        help_text="Café-cacao : acheteur agréé intermédiaire et son code CCC, s'il y en a un.",
+    )
+    numeros_scelles = models.TextField("n° des scellés du chargement", blank=True)
+    STATUT_SYDORE_CHOICES = [
+        ("", "Non saisi"),
+        ("saisi", "Saisi dans SYDORE"),
+        ("valide_cooperative", "Validé par la coopérative"),
+        ("valide_acheteur", "Validé par l'acheteur"),
+        ("valide_exportateur", "Validé par l'exportateur"),
+    ]
+    statut_sydore = models.CharField(
+        "statut SYDORE", max_length=20, choices=STATUT_SYDORE_CHOICES, blank=True,
+        help_text="Café-cacao : avancement de la validation du connaissement dans SYDORE (Conseil du Café-Cacao).",
+    )
     prix_kg = models.DecimalField("prix de vente (FCFA/kg)", max_digits=10, decimal_places=2)
     transporteur = models.CharField(max_length=150, blank=True)
     immatriculation = models.CharField("immatriculation du camion", max_length=30, blank=True)
@@ -299,6 +343,10 @@ def stock_par_magasin(campagne=None):
             achats = achats.filter(campagne=campagne)
             livrees = livrees.filter(achat__campagne=campagne)
             placees = placees.filter(achat__campagne=campagne)
+        else:
+            achats = achats.filter(campagne__produit__in=produits_courants())
+            livrees = livrees.filter(achat__campagne__produit__in=produits_courants())
+            placees = placees.filter(achat__campagne__produit__in=produits_courants())
 
         def somme(qs, champ):
             return qs.aggregate(t=Sum(champ))["t"] or Decimal("0")

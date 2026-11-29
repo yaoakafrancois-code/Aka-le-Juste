@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import DetailView
 
+from core.filieres import produits_courants
 from core.models import Campagne, Magasin, PrixDuJour
 from core.vues import AccesMixin, Creation, Liste, Modification, Suppression, reponse_csv
 from producteurs.models import Programme
@@ -15,6 +16,7 @@ from .models import Achat
 
 def filtrer_achats(request, qs):
     g = request.GET
+    qs = qs.filter(campagne__produit__in=produits_courants())
     if g.get("campagne"):
         qs = qs.filter(campagne_id=g["campagne"])
     if g.get("magasin"):
@@ -48,8 +50,8 @@ class AchatListe(Liste):
             poids=Sum("poids_net"), montant=Sum("montant"), sacs=Sum("nombre_sacs"), nombre=Count("id"),
             certifie=Sum("poids_certifie"), non_certifie=Sum("poids_non_certifie"), primes=Sum("montant_prime"),
         )
-        ctx["programmes"] = Programme.objects.all()
-        ctx["campagnes"] = Campagne.objects.all()
+        ctx["programmes"] = Programme.objects.de_la_filiere()
+        ctx["campagnes"] = Campagne.objects.de_la_filiere()
         ctx["magasins"] = Magasin.objects.all()
         return ctx
 
@@ -70,7 +72,8 @@ class AchatFormMixin:
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["prix_campagnes"] = {str(c.pk): float(c.prix_kg) for c in Campagne.objects.all()}
+        ctx["prix_campagnes"] = {str(c.pk): float(c.prix_kg) for c in Campagne.objects.de_la_filiere()}
+        ctx["campagnes_sec"] = [str(c.pk) for c in Campagne.objects.de_la_filiere().filter(prix_sur_sec=True)]
         ctx["prix_du_jour"] = [
             {"campagne": p.campagne_id, "date": p.date.isoformat(), "magasin": p.magasin_id, "prix": float(p.prix_kg)}
             for p in PrixDuJour.objects.filter(campagne__active=True)

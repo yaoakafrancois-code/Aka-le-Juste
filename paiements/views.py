@@ -6,6 +6,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.generic import TemplateView
 
 from achats.models import Achat
+from core.filieres import produits_courants
 from core.models import Campagne, Section
 from core.vues import AccesMixin, Creation, Liste, Modification, Suppression, reponse_csv
 from producteurs.models import Producteur
@@ -42,7 +43,7 @@ class ListeFinanciere(Liste):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["total"] = self.get_queryset().aggregate(t=Sum("montant"))["t"] or 0
-        ctx["campagnes"] = Campagne.objects.all()
+        ctx["campagnes"] = Campagne.objects.de_la_filiere()
         ctx["titre_liste"] = self.titre_liste
         ctx["libelle_creation"] = self.libelle_creation
         ctx["url_creation"] = reverse(self.url_creation)
@@ -134,6 +135,8 @@ def soldes_producteurs(campagne=None, section=None, q=""):
         qs = modele.objects.filter(producteur=OuterRef("pk"))
         if campagne:
             qs = qs.filter(campagne=campagne)
+        else:
+            qs = qs.filter(campagne__produit__in=produits_courants())
         sous = qs.values("producteur").annotate(t=Sum(champ)).values("t")
         return Coalesce(Subquery(sous, output_field=DecimalField(max_digits=16, decimal_places=2)), zero)
 
@@ -180,7 +183,7 @@ class Situation(AccesMixin, TemplateView):
         ctx.update(
             lignes=lignes,
             campagne=campagne,
-            campagnes=Campagne.objects.all(),
+            campagnes=Campagne.objects.de_la_filiere(),
             sections=Section.objects.all(),
             totaux={
                 cle: sum(getattr(l, cle) for l in lignes)

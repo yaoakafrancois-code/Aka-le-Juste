@@ -67,6 +67,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "core.installation.InstallationMiddleware",
+    "core.installation.FiliereMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 

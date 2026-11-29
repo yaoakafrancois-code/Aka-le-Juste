@@ -64,7 +64,7 @@
         <td class="n">{% if c.quota_epuise %}<span class="badge rouge">0 – quota épuisé</span>{% else %}{{ c.volume_restant|floatformat:"0g" }}{% endif %}</td>
         <td>{{ c.date_inspection_interne|date:"d/m/Y"|default:"–" }} / {{ c.date_audit|date:"d/m/Y"|default:"–" }}</td>
         <td><a href="{% url 'producteurs:certification_modifier' c.pk %}">Modifier</a>{% if c.statut == "certifie" %}<br><a href="{% url 'producteurs:augmentation_creer' %}?certification={{ c.pk }}">Augmenter le quota</a>{% endif %}</td></tr>
-    {% empty %}<tr><td colspan="11" class="vide">Producteur non certifié : son cacao est acheté en conventionnel.</td></tr>{% endfor %}</tbody>
+    {% empty %}<tr><td colspan="11" class="vide">Producteur non certifié : sa production est achetée en conventionnel.</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>
 

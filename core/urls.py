@@ -11,4 +11,5 @@ urlpatterns = [
     path("sw.js", views.service_worker, name="service_worker"),
     path("hors-ligne/", views.hors_ligne, name="hors_ligne"),
     path("installation/", installation.assistant, name="installation"),
+    path("filiere/", installation.choix_filiere, name="choix_filiere"),
 ]

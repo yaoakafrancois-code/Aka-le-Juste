@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% block titre %}Expéditions{% endblock %}
 {% block contenu %}
-<div class="titre-page"><h1>Expéditions et connaissements</h1>
-  <div class="actions"><a class="btn secondaire" href="{% url 'stocks:connaissements_export' %}">Export pour le CCC (CSV)</a>
+<div class="titre-page"><h1>Expéditions – {{ filiere.document_expedition|lower }}</h1>
+  <div class="actions"><a class="btn secondaire" href="{% url 'stocks:connaissements_export' %}">Export{% if filiere.connaissement_ccc %} pour le CCC{% endif %} (CSV)</a>
   <a class="btn" href="{% url 'stocks:livraison_creer' %}">+ Nouvelle expédition</a></div></div>
 <form class="filtres carte" method="get">
-  <label>Recherche<input type="search" name="q" value="{{ q }}" placeholder="N°, connaissement, exportateur, camion…"></label>
+  <label>Recherche<input type="search" name="q" value="{{ q }}" placeholder="N°, document, acheteur, camion…"></label>
   <button class="btn" type="submit">Filtrer</button>
 </form>
 <div class="grille"><div class="indicateur"><div class="libelle">Poids net total expédié</div><div class="valeur">{{ total_poids|floatformat:"0g" }} kg</div></div></div>
 <div class="tableau-conteneur"><table>
-  <thead><tr><th>N°</th><th>Connaissement</th><th>Date</th><th>Exportateur</th><th>Type</th><th>Lots</th><th>Camion</th><th class="n">Poids net (kg)</th><th class="n">Montant (F)</th><th></th></tr></thead>
-  <tbody>{% for l in object_list %}<tr><td><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td>{{ l.numero_connaissement|default:"–" }}</td><td>{{ l.date|date:"d/m/Y" }}</td><td>{{ l.exportateur }}</td><td>{{ l.type_produit }}</td><td>{{ l.lots.all|join:", " }}</td><td>{{ l.immatriculation }}</td><td class="n">{{ l.poids_livre|floatformat:"0g" }}</td><td class="n">{{ l.montant|floatformat:"0g" }}</td><td><a class="btn petit secondaire" href="{% url 'stocks:connaissement' l.pk %}">Connaissement</a></td></tr>
+  <thead><tr><th>N°</th><th>{{ filiere.document_expedition }}</th><th>Date</th><th>{{ filiere.acheteur }}</th><th>Type</th><th>Lots</th><th>Camion</th><th class="n">Poids net (kg)</th><th class="n">Montant (F)</th><th></th></tr></thead>
+  <tbody>{% for l in object_list %}<tr><td><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td>{{ l.numero_connaissement|default:"–" }}</td><td>{{ l.date|date:"d/m/Y" }}</td><td>{{ l.exportateur }}</td><td>{{ l.type_produit }}</td><td>{{ l.lots.all|join:", " }}</td><td>{{ l.immatriculation }}</td><td class="n">{{ l.poids_livre|floatformat:"0g" }}</td><td class="n">{{ l.montant|floatformat:"0g" }}</td><td><a class="btn petit secondaire" href="{% url 'stocks:connaissement' l.pk %}">Imprimer</a></td></tr>
   {% empty %}<tr><td colspan="10" class="vide">Aucune expédition.</td></tr>{% endfor %}</tbody>
 </table></div>
 {% include "_pagination.html" %}

@@ -10,6 +10,8 @@ from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
+from .filieres import produits_courants
+
 
 class FormulaireStyle(forms.ModelForm):
     """ModelForm avec champs de date au format HTML5 et classes CSS."""
@@ -43,6 +45,14 @@ class Liste(AccesMixin, ListView):
 
     def get_queryset(self):
         qs = super().get_queryset()
+        # Seules les données de la filière courante (café-cacao, hévéa, palmier) sont affichées.
+        champs = {f.name for f in self.model._meta.get_fields()}
+        if "campagne" in champs:
+            qs = qs.filter(campagne__produit__in=produits_courants())
+        elif "certification" in champs:
+            qs = qs.filter(certification__campagne__produit__in=produits_courants())
+        elif "lots" in champs:
+            qs = qs.filter(lots__campagne__produit__in=produits_courants()).distinct()
         q = self.request.GET.get("q", "").strip()
         if q and self.champs_recherche:
             condition = Q()

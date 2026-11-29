@@ -234,3 +234,15 @@ table.compact th, table.compact td { padding: .3rem .4rem; font-size: .85rem; }
 .installation { max-width: 960px; margin: 1rem auto; }
 .installation fieldset { border: 1px solid var(--bord); }
 .installation legend { font-weight: 700; color: var(--brun); padding: 0 .4rem; }
+
+/* Choix de la filière */
+.choix-filiere { max-width: 900px; margin: 2rem auto; text-align: center; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.tuile { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: 1.6rem 1rem; border-radius: 12px;
+         background: var(--carte); border: 2px solid var(--bord); text-decoration: none; color: var(--texte);
+         border-top: 8px solid var(--couleur, var(--brun)); cursor: pointer; }
+.tuile:hover, .tuile.active, .tuile:has(input:checked) { border-color: var(--couleur, var(--brun)); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.tuile strong { font-size: 1.3rem; }
+.tuile span { color: var(--doux); }
+.tuile .tuile-icone { font-size: 2.6rem; color: inherit; }
+.tuile input { width: 1.3rem; height: 1.3rem; }

@@ -10,6 +10,7 @@ from paiements.models import Avance, Paiement, Prime
 from producteurs.models import Parcelle, Producteur
 from stocks.models import Livraison, stock_par_magasin
 
+from .filieres import produits_courants
 from .models import Campagne, Cooperative
 
 
@@ -26,13 +27,15 @@ def _somme(qs, champ="montant"):
 @login_required
 def tableau_de_bord(request):
     campagne = _campagne_demandee(request)
-    filtre = {"campagne": campagne} if campagne else {}
+    filtre = {"campagne": campagne} if campagne else {"campagne__produit__in": produits_courants()}
     achats = Achat.objects.filter(**filtre)
+    parcelles = Parcelle.objects.filter(culture__in=produits_courants())
     total_achats = _somme(achats)
     total_primes = _somme(Prime.objects.filter(**filtre)) + _somme(achats, "montant_prime")
     total_paiements = _somme(Paiement.objects.filter(**filtre))
     total_avances = _somme(Avance.objects.filter(**filtre))
-    livraisons = Livraison.objects.filter(lots__campagne=campagne).distinct() if campagne else Livraison.objects.all()
+    livraisons = (Livraison.objects.filter(lots__campagne=campagne) if campagne else
+                  Livraison.objects.filter(lots__campagne__produit__in=produits_courants())).distinct()
     par_mois = list(
         achats.annotate(mois=TruncMonth("date")).values("mois")
         .annotate(poids=Sum("poids_net"), montant=Sum("montant")).order_by("mois")
@@ -43,12 +46,13 @@ def tableau_de_bord(request):
     stock = stock_par_magasin(campagne)
     contexte = {
         "campagne": campagne,
-        "campagnes": Campagne.objects.all(),
-        "nb_producteurs": Producteur.objects.filter(actif=True).count(),
+        "campagnes": Campagne.objects.de_la_filiere(),
+        "nb_producteurs": Producteur.objects.filter(actif=True, parcelles__culture__in=produits_courants())
+        .distinct().count(),
         "nb_producteurs_livreurs": achats.values("producteur").distinct().count(),
-        "nb_parcelles": Parcelle.objects.count(),
-        "superficie": _somme(Parcelle.objects.all(), "superficie_ha"),
-        "parcelles_geolocalisees": Parcelle.objects.filter(latitude__isnull=False, longitude__isnull=False).count(),
+        "nb_parcelles": parcelles.count(),
+        "superficie": _somme(parcelles, "superficie_ha"),
+        "parcelles_geolocalisees": parcelles.filter(latitude__isnull=False, longitude__isnull=False).count(),
         "tonnage": _somme(achats, "poids_net"),
         "tonnage_certifie": _somme(achats, "poids_certifie"),
         "tonnage_non_certifie": _somme(achats, "poids_non_certifie"),
@@ -72,7 +76,7 @@ def tableau_de_bord(request):
 @login_required
 def rapports(request):
     campagne = _campagne_demandee(request)
-    filtre = {"campagne": campagne} if campagne else {}
+    filtre = {"campagne": campagne} if campagne else {"campagne__produit__in": produits_courants()}
     achats = Achat.objects.filter(**filtre)
     agreger = dict(poids=Sum("poids_net"), montant=Sum("montant"), sacs=Sum("nombre_sacs"), nombre=Count("id"),
                    producteurs=Count("producteur", distinct=True))
@@ -80,7 +84,7 @@ def rapports(request):
                                             primes=Sum("montant_prime"))
     contexte = {
         "campagne": campagne,
-        "campagnes": Campagne.objects.all(),
+        "campagnes": Campagne.objects.de_la_filiere(),
         "par_section": achats.values("producteur__section__nom").annotate(**agreger).order_by("-poids"),
         "par_magasin": achats.values("magasin__code", "magasin__nom").annotate(**agreger).order_by("-poids"),
         "par_qualite": achats.values("qualite").annotate(**agreger).order_by("-poids"),

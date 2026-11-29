@@ -7,6 +7,7 @@ from django.db.models import Sum
 from django.urls import reverse
 from django.utils import timezone
 
+from core.filieres import CHOIX_FILIERES, CHOIX_PRODUITS, filiere, filiere_courante, produits_courants
 from core.models import Campagne, Section
 
 
@@ -51,7 +52,9 @@ class Producteur(models.Model):
 
     @property
     def superficie_totale(self):
-        return self.parcelles.aggregate(s=models.Sum("superficie_ha"))["s"] or 0
+        """Superficie des parcelles de la filière courante."""
+        parcelles = self.parcelles.filter(culture__in=produits_courants())
+        return parcelles.aggregate(s=models.Sum("superficie_ha"))["s"] or 0
 
 
 class Parcelle(models.Model):
@@ -64,6 +67,7 @@ class Parcelle(models.Model):
     producteur = models.ForeignKey(Producteur, on_delete=models.CASCADE, related_name="parcelles")
     code = models.CharField(max_length=30, unique=True, blank=True, help_text="Généré automatiquement si vide.")
     localite = models.CharField("localité", max_length=100, blank=True)
+    culture = models.CharField(max_length=20, choices=CHOIX_PRODUITS, default="cacao")
     superficie_ha = models.DecimalField("superficie (ha)", max_digits=8, decimal_places=2)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
@@ -96,11 +100,17 @@ class Parcelle(models.Model):
         return self.latitude is not None and self.longitude is not None
 
 
+class ProgrammeQuerySet(models.QuerySet):
+    def de_la_filiere(self):
+        return self.filter(filiere=filiere_courante().code)
+
+
 class Programme(models.Model):
     """Programme de certification ou de durabilité (Rainforest Alliance, ARS 1000, Fairtrade…)."""
 
-    code = models.CharField(max_length=20, unique=True, help_text="Ex. : RA, ARS1000, FT")
+    code = models.CharField(max_length=20, unique=True, help_text="Ex. : RA, ARS1000, RSPO, FSC")
     nom = models.CharField(max_length=100)
+    filiere = models.CharField("filière", max_length=20, choices=CHOIX_FILIERES, default="cafe_cacao")
     rendement_reference_kg_ha = models.DecimalField(
         "rendement de référence (kg/ha)", max_digits=8, decimal_places=2, default=Decimal("1000"),
         help_text="Sert à calculer le quota certifiable (superficie × rendement) quand aucune estimation n'est saisie.",
@@ -119,6 +129,8 @@ class Programme(models.Model):
         help_text="Certificat du groupe (détenteur de certificat RA, attestation ARS 1000…).",
     )
     actif = models.BooleanField(default=True)
+
+    objects = ProgrammeQuerySet.as_manager()
 
     class Meta:
         ordering = ["code"]
@@ -190,7 +202,8 @@ class CertificationProducteur(models.Model):
     def superficie(self):
         if self.superficie_certifiee_ha is not None:
             return self.superficie_certifiee_ha
-        return self.producteur.parcelles.filter(certifiee=True).aggregate(s=Sum("superficie_ha"))["s"] or Decimal("0")
+        parcelles = self.producteur.parcelles.filter(certifiee=True, culture__in=filiere(self.programme.filiere).produits)
+        return parcelles.aggregate(s=Sum("superficie_ha"))["s"] or Decimal("0")
 
     @property
     def plafond_norme_kg(self):

@@ -12,11 +12,10 @@ from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from core.filieres import PRODUITS
 from core.models import Campagne, Cooperative, Magasin, Section
 from producteurs.models import Programme
 
-# Programmes créés par défaut (prime et rendement de référence à ajuster dans les paramètres).
-PROGRAMMES = [("RA", "Rainforest Alliance"), ("ARS1000", "ARS 1000 – Cacao durable")]
 
 # Rôle -> {application: actions autorisées sur tous ses modèles}
 ROLES = {
@@ -60,11 +59,18 @@ class Command(BaseCommand):
 
         if not Cooperative.objects.exists():
             Cooperative.objects.create(nom="Ma coopérative")
-        for code, nom in PROGRAMMES:
-            Programme.objects.get_or_create(code=code, defaults={"nom": nom})
+        # Programmes de certification des filières de la coopérative (prime à ajuster dans les paramètres).
+        for f in Cooperative.courante().liste_filieres:
+            for code, nom, code_produit in f.programmes:
+                rendement = PRODUITS[code_produit].rendement_max_kg_ha
+                Programme.objects.get_or_create(code=code, defaults={
+                    "nom": nom, "filiere": f.code, "rendement_reference_kg_ha": rendement,
+                    "rendement_max_kg_ha": rendement,
+                })
 
         if options["demo"]:
             self.donnees_demo()
+            self.demo_autres_filieres()
 
     def donnees_demo(self):
         from achats.models import Achat
@@ -74,6 +80,8 @@ class Command(BaseCommand):
 
         if Producteur.objects.exists():
             self.stdout.write(self.style.WARNING("Des producteurs existent déjà : données de démo ignorées."))
+            return
+        if "cafe_cacao" not in [f.code for f in Cooperative.courante().liste_filieres]:
             return
 
         rnd = random.Random(42)
@@ -170,3 +178,47 @@ class Command(BaseCommand):
         Lot.objects.filter(pk=lot_ra.pk).update(statut="livre")
         Lot.objects.create(magasin=magasins[1], campagne=campagne, programme=ars)
         self.stdout.write(self.style.SUCCESS("Données de démonstration créées."))
+
+    def demo_autres_filieres(self):
+        """Données d'exemple pour l'hévéa et le palmier à huile, si la coopérative gère ces filières."""
+        from achats.models import Achat
+        from producteurs.models import CertificationProducteur, Parcelle, Producteur
+
+        rnd = random.Random(7)
+        codes = [f.code for f in Cooperative.courante().liste_filieres]
+        magasin = Magasin.objects.order_by("code").first() or Magasin.objects.create(code="M01", nom="Magasin central")
+        aujourd_hui = date.today()
+        exemples = [
+            ("hevea", "caoutchouc", Decimal("430"), "FSC", (20, 60), (2, 10), "fonds_tasse"),
+            ("palmier", "regimes", Decimal("95"), "RSPO", (300, 900), (1, 3), "mur"),
+        ]
+        for code_filiere, code_produit, prix, programme, poids, sacs_min_max, qualite in exemples:
+            if code_filiere not in codes or Campagne.objects.filter(produit=code_produit).exists():
+                continue
+            campagne = Campagne.objects.create(
+                libelle=f"{PRODUITS[code_produit].nom_court.capitalize()} {aujourd_hui.year}", produit=code_produit,
+                date_debut=date(aujourd_hui.year, 1, 1), date_fin=date(aujourd_hui.year, 12, 31), prix_kg=prix,
+                active=True,
+            )
+            prog = Programme.objects.filter(code=programme).first()
+            producteurs = []
+            for i in range(8):
+                p = Producteur.objects.create(nom=rnd.choice(["Gnagne", "Kassi", "Aké", "Brou", "Assi"]),
+                                              prenoms=rnd.choice(["Paul", "Marie", "Rose", "Eric", "Ange"]),
+                                              village=rnd.choice(["Bettié", "Aboisso", "Dabou", "Irobo"]))
+                Parcelle.objects.create(producteur=p, culture=code_produit, superficie_ha=Decimal(rnd.randint(10, 50)) / 10,
+                                        latitude=Decimal(f"5.{rnd.randint(200000, 600000)}"),
+                                        longitude=Decimal(f"-3.{rnd.randint(100000, 900000)}"))
+                if prog and i < 4:
+                    CertificationProducteur.objects.create(producteur=p, programme=prog, campagne=campagne)
+                producteurs.append(p)
+            for _ in range(30):
+                p = rnd.choice(producteurs)
+                n = rnd.randint(*sacs_min_max)
+                Achat.objects.create(
+                    date=aujourd_hui - timedelta(days=rnd.randint(0, 60)), campagne=campagne, producteur=p,
+                    parcelle=p.parcelles.first(), magasin=magasin, nombre_sacs=n,
+                    poids_brut=Decimal(rnd.randint(*poids)) * n, tare=Decimal(n), qualite=qualite,
+                    drc=Decimal(rnd.randint(50, 62)) if code_produit == "caoutchouc" else None,
+                )
+        self.stdout.write(self.style.SUCCESS("Données d'exemple des autres filières créées."))

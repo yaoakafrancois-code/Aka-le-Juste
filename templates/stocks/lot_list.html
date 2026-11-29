@@ -12,8 +12,8 @@
   <button class="btn" type="submit">Filtrer</button>
 </form>
 <div class="tableau-conteneur"><table>
-  <thead><tr><th>Lot</th><th>Date</th><th>Magasin</th><th>Campagne</th><th>Type</th><th>Grade</th><th class="n">Sacs</th><th class="n">Poids (kg)</th><th>Statut</th></tr></thead>
-  <tbody>{% for lot in object_list %}<tr><td><a href="{{ lot.get_absolute_url }}">{{ lot.numero }}</a></td><td>{{ lot.date_creation|date:"d/m/Y" }}</td><td>{{ lot.magasin.nom }}</td><td>{{ lot.campagne }}</td><td>{% include "stocks/_badge_type.html" %}</td><td>{{ lot.get_grade_display|default:"–" }}</td><td class="n">{{ lot.sacs|default:0 }}</td><td class="n">{{ lot.poids|default:0|floatformat:"0g" }}</td><td>{% include "stocks/_badge_lot.html" %}</td></tr>
+  <thead><tr><th>Lot</th><th>Date</th><th>Magasin</th><th>Campagne</th><th>Type</th><th>Qualité</th><th class="n">Sacs</th><th class="n">Poids (kg)</th><th>Statut</th></tr></thead>
+  <tbody>{% for lot in object_list %}<tr><td><a href="{{ lot.get_absolute_url }}">{{ lot.numero }}</a></td><td>{{ lot.date_creation|date:"d/m/Y" }}</td><td>{{ lot.magasin.nom }}</td><td>{{ lot.campagne }}</td><td>{% include "stocks/_badge_type.html" %}</td><td>{{ lot.resume_qualite|default:"–" }}</td><td class="n">{{ lot.sacs|default:0 }}</td><td class="n">{{ lot.poids|default:0|floatformat:"0g" }}</td><td>{% include "stocks/_badge_lot.html" %}</td></tr>
   {% empty %}<tr><td colspan="9" class="vide">Aucun lot.</td></tr>{% endfor %}</tbody>
 </table></div>
 {% include "_pagination.html" %}
