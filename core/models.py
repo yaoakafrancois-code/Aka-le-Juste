@@ -21,8 +21,12 @@ class Cooperative(models.Model):
     departement = models.CharField("département", max_length=100, blank=True)
     sous_prefecture = models.CharField("sous-préfecture", max_length=100, blank=True)
     filieres = models.CharField(
-        "filières", max_length=100, default="cafe_cacao",
-        help_text="Codes des filières gérées, séparés par des virgules : cafe_cacao, hevea, palmier.",
+        "culture", max_length=100, default="cafe_cacao",
+        help_text="Culture de la coopérative (cafe_cacao, hevea ou palmier), choisie une fois pour toutes.",
+    )
+    culture_choisie = models.BooleanField(
+        "culture choisie", default=False,
+        help_text="Une fois la culture choisie, le logiciel ne présente plus qu'elle.",
     )
     carte_producteur_obligatoire = models.BooleanField(
         "carte du producteur obligatoire (café-cacao)", default=True,

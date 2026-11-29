@@ -246,6 +246,7 @@ table.compact th, table.compact td { padding: .3rem .4rem; font-size: .85rem; }
 .tuile span { color: var(--doux); }
 .tuile .tuile-icone { font-size: 2.6rem; color: inherit; }
 .tuile input { width: 1.3rem; height: 1.3rem; }
+.tuile:has(input:checked) { background: #fbf6f1; }
 
 .tuile.inactive { opacity: .8; border-style: dashed; border-top-style: solid; cursor: default; }
 .cultures-connexion { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; margin: .5rem 0 1rem; }

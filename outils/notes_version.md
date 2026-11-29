@@ -1,11 +1,9 @@
 ## Nouveautés
 
-- **1.1.1 – Écran d'entrée** : après la connexion, le logiciel présente toujours les trois cultures (Café-Cacao,
-  Hévéa, Palmier à huile). Une culture pas encore utilisée s'active en un clic par l'administrateur (prix de la
-  campagne). Le bouton ⇄ du menu ramène à cet écran à tout moment.
-
-- **Trois filières** : café-cacao, hévéa et palmier à huile. L'activité se choisit à l'installation, puis à chaque
-  connexion si la coopérative en gère plusieurs. Les produits, prix, qualités, certifications (RA, ARS 1000, FSC,
+- **1.2.0 – Une seule culture par installation** : la culture (Café-Cacao, Hévéa ou Palmier à huile) se choisit une
+  seule fois, à l'installation. Ensuite le logiciel ne présente plus que cette culture : plus d'écran de choix, plus
+  de bouton pour changer. Après une mise à jour, l'administrateur fait ce choix une fois au premier démarrage.
+- **Trois cultures** : café-cacao, hévéa et palmier à huile. Les produits, prix, qualités, certifications (RA, ARS 1000, FSC,
   RSPO), normes de rendement et documents d'expédition s'adaptent à la filière.
 - **Alignement sur le système du Conseil du Café-Cacao** : carte du producteur obligatoire pour le café-cacao,
   n° de transaction TPE, paiement électronique, scellés, connaissement en 3 souches et suivi de la validation SYDORE.

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titre %}Confirmer la culture{% endblock %}
+{% block contenu %}
+<div class="choix-filiere">
+  <h1>{% if f.code == "cafe_cacao" %}☕{% elif f.code == "hevea" %}🌳{% else %}🌴{% endif %} {{ f.nom }}</h1>
+  <p>Le logiciel sera dédié à la culture <strong>{{ f.nom }}</strong>. Les autres cultures ne seront plus
+  présentées. <strong>Ce choix est définitif.</strong></p>
+  <form method="post" class="carte" style="text-align:left">{% csrf_token %}
+    <input type="hidden" name="f" value="{{ f.code }}">
+    <input type="hidden" name="confirmer" value="1">
+    <p>Prix de la campagne (déjà renseigné si une campagne est en cours) :</p>
+    {% include "_champs.html" %}
+    <div class="pied-formulaire">
+      <button class="btn" type="submit">Confirmer : {{ f.nom }}</button>
+      <a class="btn secondaire" href="{% url 'core:choix_filiere' %}">Revenir au choix</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

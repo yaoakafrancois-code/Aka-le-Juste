@@ -62,10 +62,10 @@ PRIX_PAR_DEFAUT = {"cacao": Decimal("2800"), "cafe": Decimal("1500"), "caoutchou
 
 class InstallationForm(forms.Form):
     # Activité
-    filieres = forms.MultipleChoiceField(
-        label="Activité de la coopérative", choices=CHOIX_FILIERES, widget=forms.CheckboxSelectMultiple,
-        error_messages={"required": "Choisissez au moins une activité."},
-        help_text="Cochez une ou plusieurs filières. Le reste du logiciel s'adapte à ce choix.",
+    filiere = forms.ChoiceField(
+        label="Culture de la coopérative", choices=CHOIX_FILIERES, widget=forms.RadioSelect,
+        error_messages={"required": "Choisissez la culture de la coopérative."},
+        help_text="Choix définitif : le logiciel ne présentera plus que cette culture.",
     )
     # Coopérative
     nom = forms.CharField(label="Nom de la coopérative", max_length=200)
@@ -116,12 +116,12 @@ class InstallationForm(forms.Form):
                 password_validation.validate_password(mdp, User(username=donnees.get("identifiant", "")))
             except forms.ValidationError as e:
                 self.add_error("mot_de_passe", e)
-        if not donnees.get("demo"):
-            # Un prix est demandé pour le produit principal de chaque filière cochée.
-            for code_filiere in donnees.get("filieres", []):
-                principal = FILIERES[code_filiere].produits[0]
-                if donnees.get(f"prix_{principal}") is None:
-                    self.add_error(f"prix_{principal}", "Indiquez le prix de la campagne.")
+        code_filiere = donnees.get("filiere")
+        if code_filiere and not donnees.get("demo"):
+            # Un prix est demandé pour le produit principal de la culture choisie.
+            principal = FILIERES[code_filiere].produits[0]
+            if donnees.get(f"prix_{principal}") is None:
+                self.add_error(f"prix_{principal}", "Indiquez le prix de la campagne.")
         return donnees
 
 
@@ -135,12 +135,25 @@ SECTIONS = [
 ]
 
 
+def creer_campagnes(code_filiere, prix):
+    """Première campagne de chaque produit de la culture (prix donnés par produit : prix_cacao, prix_cafe…)."""
+    debut, fin, periode = dates_campagne(code_filiere, date.today())
+    for code_produit in FILIERES[code_filiere].produits:
+        montant = prix.get(f"prix_{code_produit}")
+        if montant is None or Campagne.objects.filter(produit=code_produit, active=True).exists():
+            continue
+        Campagne.objects.get_or_create(
+            libelle=f"{PRODUITS[code_produit].nom_court.capitalize()} {periode}",
+            defaults=dict(produit=code_produit, date_debut=debut, date_fin=fin, prix_kg=montant, active=True),
+        )
+
+
 def assistant(request):
     if installation_terminee():
         return redirect("core:tableau_de_bord")
     form = InstallationForm(request.POST or None, initial={
         f"prix_{code}": prix for code, prix in PRIX_PAR_DEFAUT.items() if code != "cafe"
-    } | {"filieres": ["cafe_cacao"]})
+    })
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         with transaction.atomic():
@@ -148,31 +161,21 @@ def assistant(request):
             for champ in ("nom", "sigle", "code_ccc", "numero_agrement", "region", "departement", "sous_prefecture",
                           "telephone"):
                 setattr(coop, champ, d[champ])
-            coop.filieres = ",".join(d["filieres"])
+            coop.filieres = d["filiere"]
+            coop.culture_choisie = True
             coop.save()
             call_command("init_coop", verbosity=0)
             if d["demo"]:
                 call_command("init_coop", "--demo", verbosity=0)
                 Cooperative.objects.filter(pk=coop.pk).update(nom=d["nom"], sigle=d["sigle"])
             else:
-                for code_filiere in d["filieres"]:
-                    debut, fin, periode = dates_campagne(code_filiere, date.today())
-                    for code_produit in FILIERES[code_filiere].produits:
-                        prix = d.get(f"prix_{code_produit}")
-                        if prix is None:
-                            continue
-                        Campagne.objects.get_or_create(
-                            libelle=f"{PRODUITS[code_produit].nom_court.capitalize()} {periode}",
-                            defaults=dict(produit=code_produit, date_debut=debut, date_fin=fin, prix_kg=prix,
-                                          active=True),
-                        )
+                creer_campagnes(d["filiere"], d)
                 Magasin.objects.get_or_create(code=d["magasin_code"], defaults={
                     "nom": d["magasin_nom"], "localite": d["magasin_localite"]})
             admin = User.objects.create_superuser(d["identifiant"], "", d["mot_de_passe"],
                                                   first_name=d["prenom"], last_name=d["nom_famille"])
             admin.groups.add(Group.objects.get(name="Administrateur"))
         login(request, admin, backend="django.contrib.auth.backends.ModelBackend")
-        request.session["filiere"] = d["filieres"][0]
         messages.success(request, "Installation terminée. Bienvenue ! Ajoutez maintenant vos producteurs et leurs "
                                   "parcelles, puis réglez les programmes de certification (menu Certification).")
         return redirect(reverse("core:tableau_de_bord"))
@@ -184,99 +187,71 @@ def assistant(request):
 
 
 class FiliereMiddleware:
-    """Fixe la filière courante (café-cacao, hévéa, palmier) pour chaque requête.
+    """Fixe la culture de la coopérative (café-cacao, hévéa ou palmier à huile) pour chaque requête.
 
-    À l'entrée dans le logiciel, l'écran de choix présente les trois cultures (café-cacao, hévéa, palmier à
-    huile) : tant que le choix n'est pas fait, le tableau de bord (et, pour une coopérative à plusieurs filières,
-    toutes les pages) redirige vers cet écran.
+    La culture se choisit une seule fois (assistant d'installation, ou écran de choix pour une installation
+    mise à jour) ; ensuite le logiciel ne présente plus qu'elle.
     """
 
     LIBRES = ("/filiere/", "/static/", "/sw.js", "/manifest.webmanifest", "/installation/", "/connexion/",
-              "/deconnexion/", "/achats/terrain/synchroniser/", "/parametres/")
+              "/deconnexion/", "/achats/terrain/synchroniser/")
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        filieres = Cooperative.courante().liste_filieres
-        codes = [f.code for f in filieres]
-        choisie = request.session.get("filiere")
-        code = choisie if choisie in codes else codes[0]
+        coop = Cooperative.courante()
+        code = coop.liste_filieres[0].code
         request.filiere = filiere(code)
-        request.filieres_coop = filieres
         jeton = definir_filiere_courante(code)
         try:
-            if (choisie not in codes and request.user.is_authenticated and not request.path.startswith(self.LIBRES)
-                    and (len(codes) > 1 or request.path == "/")):
-                return redirect(f"{reverse('core:choix_filiere')}?suivant={request.get_full_path()}")
+            if (not coop.culture_choisie and request.user.is_authenticated
+                    and not request.path.startswith(self.LIBRES)):
+                return redirect("core:choix_filiere")
             return self.get_response(request)
         finally:
             reinitialiser_filiere(jeton)
 
 
-def choix_filiere(request):
-    """Écran d'entrée : les trois cultures. Celles de la coopérative s'ouvrent, les autres peuvent être activées."""
-    if not request.user.is_authenticated:
-        return redirect("login")
-    coop = Cooperative.courante()
-    actives = [f.code for f in coop.liste_filieres]
-    code = request.GET.get("f") or request.POST.get("f")
-    if code in actives:
-        request.session["filiere"] = code
-        suivant = request.GET.get("suivant", "")
-        if not suivant.startswith("/") or suivant.startswith("//"):
-            suivant = reverse("core:tableau_de_bord")
-        return redirect(suivant)
-    return render(request, "core/choix_filiere.html", {
-        "toutes": [(f, f.code in actives) for f in FILIERES.values()],
-        "suivant": request.GET.get("suivant", ""),
-        "courante": request.session.get("filiere"),
-    })
-
-
-class ActivationFiliereForm(forms.Form):
-    """Prix de la première campagne de chaque produit de la filière à activer."""
+class ChoixCultureForm(forms.Form):
+    """Prix de la première campagne de chaque produit de la culture choisie."""
 
     def __init__(self, code_filiere, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for code_produit in FILIERES[code_filiere].produits:
+            en_cours = Campagne.objects.filter(produit=code_produit, active=True).first()
             self.fields[f"prix_{code_produit}"] = forms.DecimalField(
                 label=f"Prix {PRODUITS[code_produit].nom_court} (FCFA/kg)", min_value=0, decimal_places=2,
-                initial=PRIX_PAR_DEFAUT[code_produit],
+                initial=en_cours.prix_kg if en_cours else PRIX_PAR_DEFAUT.get(code_produit) if code_produit != "cafe"
+                else None,
                 required=code_produit == FILIERES[code_filiere].produits[0],
                 help_text="Laisser vide si la coopérative n'achète pas ce produit." if code_produit == "cafe" else "",
             )
 
 
-def activer_filiere(request, code):
-    """Ajoute une filière à la coopérative (administrateur) : campagne, programmes de certification."""
-    if code not in FILIERES:
-        return redirect("core:choix_filiere")
-    if not request.user.is_staff:
-        messages.error(request, "Seul un administrateur peut activer une nouvelle filière.")
-        return redirect("core:choix_filiere")
-    f = FILIERES[code]
-    form = ActivationFiliereForm(code, request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            coop = Cooperative.objects.first() or Cooperative()
-            codes = [x.code for x in coop.liste_filieres] if coop.pk else []
-            if code not in codes:
-                codes.append(code)
-            coop.filieres = ",".join(codes)
-            coop.save()
-            call_command("init_coop", verbosity=0)  # programmes de certification de la filière
-            debut, fin, periode = dates_campagne(code, date.today())
-            for code_produit in f.produits:
-                prix = form.cleaned_data.get(f"prix_{code_produit}")
-                if prix is not None and not Campagne.objects.filter(produit=code_produit, active=True).exists():
-                    Campagne.objects.get_or_create(
-                        libelle=f"{PRODUITS[code_produit].nom_court.capitalize()} {periode}",
-                        defaults=dict(produit=code_produit, date_debut=debut, date_fin=fin, prix_kg=prix,
-                                      active=True),
-                    )
-        request.session["filiere"] = code
-        messages.success(request, f"Filière {f.nom} activée. Ajoutez les parcelles de vos producteurs pour cette "
-                                  f"culture, puis commencez les pesées.")
+def choix_filiere(request):
+    """Choix unique de la culture, pour une installation mise à jour : les trois cultures, puis c'est verrouillé."""
+    coop = Cooperative.courante()
+    if coop.culture_choisie:
         return redirect("core:tableau_de_bord")
-    return render(request, "form.html", {"form": form, "titre": f"Activer la filière {f.nom}"})
+    if not request.user.is_authenticated:
+        return redirect("login")
+    code = request.POST.get("f") or request.GET.get("f")
+    if code in FILIERES:
+        if not request.user.is_staff:
+            messages.error(request, "Seul un administrateur peut choisir la culture de la coopérative.")
+            return redirect("core:choix_filiere")
+        form = ChoixCultureForm(code, request.POST if request.POST.get("confirmer") else None)
+        if form.is_valid():
+            with transaction.atomic():
+                coop = Cooperative.objects.first() or Cooperative()
+                coop.filieres = code
+                coop.culture_choisie = True
+                coop.save()
+                call_command("init_coop", verbosity=0)  # programmes de certification de la culture
+                creer_campagnes(code, form.cleaned_data)
+            messages.success(request, f"Culture choisie : {FILIERES[code].nom}. Le logiciel est maintenant "
+                                      f"dédié à cette culture.")
+            return redirect("core:tableau_de_bord")
+        return render(request, "core/confirmer_culture.html", {"form": form, "f": FILIERES[code]})
+    return render(request, "core/choix_filiere.html", {"toutes": FILIERES.values()})

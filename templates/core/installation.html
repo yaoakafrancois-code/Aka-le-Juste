@@ -3,25 +3,25 @@
 {% block contenu %}
 <div class="installation">
   <h1>Bienvenue</h1>
-  <p>Première utilisation : choisissez l'activité de votre coopérative, puis créez le compte administrateur.
-  Tout pourra être modifié ensuite dans le menu <strong>Paramètres</strong>.</p>
+  <p>Première utilisation : choisissez la culture de votre coopérative, puis créez le compte administrateur.
+  Les autres informations pourront être modifiées ensuite dans le menu <strong>Paramètres</strong>.</p>
   <form method="post" novalidate>{% csrf_token %}
     {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
     <fieldset class="carte">
-      <legend>1. Votre activité</legend>
-      <p class="aide">Cochez la ou les filières de votre coopérative. Le vocabulaire, les prix, les normes, les
-      certifications et les documents d'expédition s'adaptent à ce choix.</p>
+      <legend>1. La culture de votre coopérative</legend>
+      <p class="aide">Choisissez <strong>une</strong> culture. Ce choix est définitif : le logiciel ne présentera plus que
+      cette culture (vocabulaire, prix, normes, certifications, documents d'expédition).</p>
       <div class="tuiles">
         {% for f in filieres %}
         <label class="tuile" style="--couleur: {{ f.couleur }}">
           <span class="tuile-icone">{% if f.code == "cafe_cacao" %}☕{% elif f.code == "hevea" %}🌳{% else %}🌴{% endif %}</span>
           <strong>{{ f.nom }}</strong>
           <span>{{ f.organe }}</span>
-          <input type="checkbox" name="filieres" value="{{ f.code }}" {% if f.code in form.filieres.value %}checked{% endif %}>
+          <input type="radio" name="filiere" value="{{ f.code }}" {% if f.code == form.filiere.value %}checked{% endif %}>
         </label>
         {% endfor %}
       </div>
-      {% if form.filieres.errors %}<ul class="erreur">{% for e in form.filieres.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      {% if form.filiere.errors %}<ul class="erreur">{% for e in form.filiere.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     </fieldset>
     {% for titre, champs in sections %}
     <fieldset class="carte">
@@ -49,7 +49,7 @@
   // N'afficher que les champs utiles aux filières cochées (prix par produit, code CCC).
   var produits = JSON.parse(document.getElementById("produits-par-filiere").textContent);
   function majChamps() {
-    var coches = Array.prototype.map.call(document.querySelectorAll("input[name=filieres]:checked"), function (c) { return c.value; });
+    var coches = Array.prototype.map.call(document.querySelectorAll("input[name=filiere]:checked"), function (c) { return c.value; });
     var utiles = {};
     coches.forEach(function (f) { produits[f].forEach(function (p) { utiles["prix_" + p] = true; }); });
     ["prix_cacao", "prix_cafe", "prix_caoutchouc", "prix_regimes"].forEach(function (nom) {
@@ -57,7 +57,7 @@
     });
     document.querySelector("[data-champ=code_ccc]").hidden = coches.indexOf("cafe_cacao") === -1;
   }
-  document.querySelectorAll("input[name=filieres]").forEach(function (c) { c.addEventListener("change", majChamps); });
+  document.querySelectorAll("input[name=filiere]").forEach(function (c) { c.addEventListener("change", majChamps); });
   majChamps();
 })();
 </script>

@@ -3,10 +3,7 @@
 {% block contenu %}
 <div class="connexion carte">
   <h1>{{ filiere.marque }}</h1>
-  <p style="color:var(--doux)">Gestion des achats et de la collecte – {% for f in filieres_coop %}{{ f.nom }}{% if not forloop.last %}, {% endif %}{% endfor %}<br><strong>{{ cooperative.nom }}</strong></p>
-  <div class="cultures-connexion">
-    <span title="Café-Cacao">☕ Café-Cacao</span><span title="Hévéa">🌳 Hévéa</span><span title="Palmier à huile">🌴 Palmier à huile</span>
-  </div>
+  <p style="color:var(--doux)">Gestion des achats et de la collecte – {{ filiere.nom }}<br><strong>{{ cooperative.nom }}</strong></p>
   {% if form.errors %}<ul class="messages"><li class="error">Identifiant ou mot de passe incorrect.</li></ul>{% endif %}
   <form method="post">{% csrf_token %}
     <p><label for="id_username">Identifiant</label><br>{{ form.username }}</p>

@@ -12,5 +12,4 @@ urlpatterns = [
     path("hors-ligne/", views.hors_ligne, name="hors_ligne"),
     path("installation/", installation.assistant, name="installation"),
     path("filiere/", installation.choix_filiere, name="choix_filiere"),
-    path("filiere/activer/<str:code>/", installation.activer_filiere, name="activer_filiere"),
 ]

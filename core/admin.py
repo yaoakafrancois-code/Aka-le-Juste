@@ -6,6 +6,7 @@ from .models import Campagne, Cooperative, Magasin, PrixDuJour, Section
 @admin.register(Cooperative)
 class CooperativeAdmin(admin.ModelAdmin):
     list_display = ("nom", "sigle", "numero_agrement", "telephone")
+    readonly_fields = ("filieres", "culture_choisie")
 
     def has_add_permission(self, request):
         return not Cooperative.objects.exists()

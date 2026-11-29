@@ -47,7 +47,6 @@
       <a href="{% url 'stocks:livraisons' %}">Expéditions ({{ filiere.document_expedition|lower }})</a>
     </div></details>
     <a href="{% url 'core:rapports' %}">Rapports</a>
-    <a href="{% url 'core:choix_filiere' %}" title="Changer de culture : café-cacao, hévéa, palmier à huile">⇄ {{ filiere.nom }}</a>
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Paramètres</a>{% endif %}
   </nav>
   <div class="utilisateur">

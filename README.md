@@ -15,9 +15,10 @@ Il fonctionne de deux façons, avec le même code :
 
 ## Trois filières
 
-À l'installation, la coopérative choisit son ou ses activités : **café-cacao**, **hévéa** ou **palmier à huile**.
-À chaque connexion, l'écran d'entrée présente les trois cultures : on clique sur celle à gérer, et l'administrateur
-peut activer une culture pas encore utilisée. Le bouton ⇄ du menu ramène à cet écran à tout moment. Tout le reste s'adapte à la filière choisie :
+À l'installation, la coopérative choisit **sa culture** : **café-cacao**, **hévéa** ou **palmier à huile**. Ce choix
+est **définitif** : ensuite le logiciel ne présente plus que cette culture (nom, menus, page de connexion, documents),
+et les autres n'apparaissent plus nulle part. Pour une installation mise à jour depuis une version antérieure,
+l'administrateur fait ce choix une seule fois, au premier démarrage. Tout le reste s'adapte à la filière choisie :
 
 | | Café-cacao | Hévéa | Palmier à huile |
 |---|---|---|---|
@@ -30,9 +31,8 @@ peut activer une culture pas encore utilisée. Le bouton ⇄ du menu ramène à 
 | Document d'expédition | connaissement CCC (3 souches, statut SYDORE, scellés) | bordereau de livraison usine | bon de livraison huilerie |
 | Carte du producteur | obligatoire (CCC) | – | – |
 
-Chaque filière a ses propres campagnes, achats, lots, expéditions et soldes producteurs. Un même producteur peut
-livrer plusieurs filières : ses parcelles portent leur culture, et seules les parcelles de la bonne culture
-comptent dans son quota certifiable.
+Les parcelles portent leur culture : seules celles de la culture de la coopérative comptent dans le quota
+certifiable. (La culture se lit dans Paramètres → Coopérative, mais n'y est pas modifiable.)
 
 ### Alignement sur le système du Conseil du Café-Cacao
 

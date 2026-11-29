@@ -18,17 +18,17 @@ Les fichiers se téléchargent sur la page **Releases** du dépôt GitHub (derni
    puis sur **Exécuter quand même**. Le logiciel n'est pas signé numériquement, d'où cet avertissement.
 2. Suivez l'assistant (Suivant → Installer → Terminer). Aucun droit administrateur n'est nécessaire.
 3. CacaoCoop démarre et le navigateur s'ouvre sur l'**assistant de première installation** :
-   - l'**activité** de la coopérative : café-cacao, hévéa et/ou palmier à huile. Cochez une ou plusieurs cases ;
+   - la **culture** de la coopérative : café-cacao, hévéa **ou** palmier à huile. **Choix définitif** : le logiciel
+     ne présentera plus que cette culture ;
    - le nom de la coopérative, son code CCC (café-cacao), sa région ;
    - l'identifiant et le mot de passe de l'administrateur : **notez-les** ;
    - le prix de la campagne pour chaque produit (cacao, café, caoutchouc, régimes) ;
    - le premier magasin.
 4. Cliquez sur **Terminer l'installation**. Le tableau de bord s'affiche : le logiciel est prêt.
 
-À chaque connexion, le logiciel présente les trois cultures : **Café-Cacao**, **Hévéa** et **Palmier à huile**.
-Cliquez sur celle que vous voulez gérer. Une culture que la coopérative n'utilise pas encore s'active avec le bouton
-« Activer cette culture » (administrateur), qui demande le prix de la campagne. Le bouton ⇄ du menu ramène à cet
-écran à tout moment.
+**Mise à jour depuis une version antérieure** : au premier démarrage, l'administrateur voit une dernière fois les
+trois cultures (Café-Cacao, Hévéa, Palmier à huile), choisit celle de la coopérative et confirme le prix de la
+campagne. Ensuite, le logiciel ne présente plus que cette culture.
 
 Ensuite, CacaoCoop se lance avec l'icône **CacaoCoop** du bureau. Une fenêtre noire s'ouvre en même temps que le
 navigateur : **ne la fermez pas** pendant le travail. La fermer arrête le logiciel.
@@ -37,8 +37,8 @@ navigateur : **ne la fermez pas** pendant le travail. La fermer arrête le logic
 
 Dans le menu **Paramètres** (réservé à l'administrateur) :
 
-1. **Programmes de certification** : RA et ARS 1000 (café-cacao), FSC (hévéa) et RSPO (palmier) sont créés
-   selon vos filières. Renseignez pour chacun le n° de certificat de la
+1. **Programmes de certification** : selon votre culture, RA et ARS 1000 (café-cacao), FSC (hévéa) ou RSPO
+   (palmier) sont déjà créés. Renseignez pour chacun le n° de certificat de la
    coopérative, la prime producteur (FCFA/kg) et le rendement maximum de la norme (1 000 kg/ha par défaut).
 2. **Utilisateurs** : créez un compte par personne (peseurs, comptable, magasinier) et donnez-leur un **groupe** :
    Agent d'achat, Comptable, Magasinier ou Administrateur.
