@@ -20,8 +20,10 @@ RACINE = Path(__file__).resolve().parent.parent
 VERSION = (RACINE / "VERSION").read_text(encoding="ascii").strip()
 VERSION_PYTHON = "3.12.8"
 URL_NUGET = "https://api.nuget.org/v3-flatcontainer/python/{v}/python.{v}.nupkg"
-A_COPIER = ["config", "core", "producteurs", "achats", "paiements", "stocks", "templates", "static",
-            "manage.py", "lancer.py", "requirements.txt", "README.md", "VERSION"]
+# Modules de l'application (tout dossier contenant apps.py) + fichiers nécessaires au démarrage.
+MODULES = sorted(d.name for d in RACINE.iterdir() if (d / "apps.py").is_file())
+A_COPIER = ["config", *MODULES, "templates", "static", "manage.py", "lancer.py", "requirements.txt", "README.md",
+            "VERSION"]
 # Parties de la bibliothèque standard inutiles ici (allège le dossier d'environ 40 %).
 A_RETIRER = ["Lib/test", "Lib/idlelib", "Lib/tkinter", "Lib/turtledemo", "Lib/ensurepip", "tcl",
              "DLLs/_tkinter.pyd", "DLLs/tcl86t.dll", "DLLs/tk86t.dll"]
