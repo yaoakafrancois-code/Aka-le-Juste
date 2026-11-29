@@ -15,6 +15,7 @@ Mise à jour : lancez le nouvel installateur. Vos données sont conservées et r
 
 | Fichier | Pour quoi faire |
 |---|---|
+| **Kit-CacaoCoop-cle-USB.zip** | **Tout en un pour une clé USB** : extrayez-le une fois sur la clé, puis installez CacaoCoop sur chaque ordinateur et chaque tablette à partir de la clé |
 | **Installer-CacaoCoop.exe** | Installer CacaoCoop sur un ordinateur Windows 10 ou 11 (double-clic, puis Suivant) |
 | **CacaoCoop-android.apk** | Installer l'application sur une tablette ou un smartphone Android |
 | **CacaoCoop-portable-windows.zip** | Utiliser CacaoCoop depuis une clé USB ou un disque dur, sans installation |

@@ -131,6 +131,8 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Kit pour clé USB (installateur, version portable, application Android, guide)
+        run: python outils/kit_cle_usb.py dist
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
@@ -139,6 +141,7 @@ jobs:
           name: CacaoCoop ${{ steps.version.outputs.tag }}
           body_path: outils/notes_version.md
           files: |
+            dist/Kit-CacaoCoop-cle-USB.zip
             dist/Installer-CacaoCoop.exe
             dist/CacaoCoop-portable-windows.zip
             dist/CacaoCoop-android.apk

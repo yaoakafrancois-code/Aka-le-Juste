@@ -11,6 +11,18 @@ Les fichiers se téléchargent sur la page **Releases** du dépôt GitHub (derni
 | `CacaoCoop-portable-windows.zip` | Utiliser le logiciel depuis une clé USB ou un disque dur, sans installation |
 | `CacaoCoop-android.apk` | Installer l'application sur une tablette ou un smartphone Android (version 7 ou plus récente) |
 
+## 0. Préparer une clé USB d'installation (conseillé)
+
+Téléchargez `Kit-CacaoCoop-cle-USB.zip`, faites un clic droit dessus, choisissez **Extraire tout…**, puis comme
+destination votre clé USB. La clé contient alors le dossier **Kit-CacaoCoop**, avec :
+
+- `1-Installer-sur-un-ordinateur` : l'installateur Windows ;
+- `2-Utiliser-depuis-la-cle` : le logiciel prêt à fonctionner depuis la clé, sans installation ;
+- `3-Tablettes-Android` : l'application pour les tablettes et téléphones ;
+- `LISEZ-MOI.txt` et ce guide.
+
+Avec cette clé, vous installez CacaoCoop sur chaque ordinateur et chaque tablette de la coopérative, sans internet.
+
 ## 1. Installer sur l'ordinateur principal
 
 1. Double-cliquez sur `Installer-CacaoCoop.exe`.
