@@ -106,7 +106,7 @@ jobs:
           $serveur = Start-Process -PassThru -WorkingDirectory $dossier "$dossier\python\python.exe" -ArgumentList "lancer.py","--sans-navigateur"
           Start-Sleep -Seconds 12
           $r = Invoke-WebRequest http://127.0.0.1:8000/ -UseBasicParsing -TimeoutSec 60
-          if ($r.Content -notmatch "Bienvenue dans CacaoCoop") { throw "Assistant d'installation absent" }
+          if ($r.Content -notmatch "Votre activit") { throw "Assistant d'installation absent" }
           $c = Invoke-WebRequest http://127.0.0.1:8000/static/css/app.css -UseBasicParsing -TimeoutSec 60
           if ($c.StatusCode -ne 200) { throw "Fichiers statiques inaccessibles" }
           Stop-Process -Id $serveur.Id -Force
