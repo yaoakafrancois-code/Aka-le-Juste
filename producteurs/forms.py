@@ -9,7 +9,8 @@ class ProducteurForm(FormulaireStyle):
     class Meta:
         model = Producteur
         fields = [
-            "code", "nom", "prenoms", "sexe", "date_naissance", "telephone", "numero_piece",
+            "code", "nom", "prenoms", "sexe", "date_naissance", "telephone", "accepte_whatsapp",
+            "telephone_whatsapp", "numero_piece",
             "numero_carte_ccc", "section", "village", "date_adhesion", "actif",
         ]
 

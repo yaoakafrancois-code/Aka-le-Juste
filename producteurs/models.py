@@ -20,6 +20,13 @@ class Producteur(models.Model):
     sexe = models.CharField(max_length=1, choices=SEXE_CHOICES, blank=True)
     date_naissance = models.DateField("date de naissance", null=True, blank=True)
     telephone = models.CharField("téléphone", max_length=40, blank=True)
+    accepte_whatsapp = models.BooleanField(
+        "accepte de recevoir ses reçus par WhatsApp", default=False,
+        help_text="À cocher seulement avec l'accord du producteur (obligatoire pour WhatsApp).",
+    )
+    telephone_whatsapp = models.CharField(
+        "numéro WhatsApp", max_length=40, blank=True, help_text="Si différent du téléphone.",
+    )
     numero_piece = models.CharField("n° pièce d'identité", max_length=60, blank=True)
     numero_carte_ccc = models.CharField(
         "n° carte producteur", max_length=60, blank=True,

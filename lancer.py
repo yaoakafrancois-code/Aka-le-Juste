@@ -65,6 +65,11 @@ def main():
     premier_lancement = not User.objects.filter(is_superuser=True).exists()
     from waitress import serve
 
+    from messagerie.services import boucle_envoi
+
+    # Envoi des messages WhatsApp en attente (si activé dans les paramètres), toutes les minutes.
+    threading.Thread(target=boucle_envoi, daemon=True, name="whatsapp").start()
+
     from config.wsgi import application
 
     url = f"http://127.0.0.1:{args.port}/"

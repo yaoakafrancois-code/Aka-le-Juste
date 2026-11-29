@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titre %}Messages WhatsApp{% endblock %}
+{% block contenu %}
+<div class="titre-page">
+  <h1>Messages WhatsApp</h1>
+  <div class="actions">
+    <a class="btn secondaire" href="{% url 'messagerie:annonce' %}">Envoyer une annonce</a>
+    <form method="post" action="{% url 'messagerie:envoyer' %}">{% csrf_token %}<button class="btn vert">Envoyer maintenant ({{ en_attente }})</button></form>
+  </div>
+</div>
+{% if not config.prete %}
+<ul class="messages"><li class="warning">WhatsApp n'est pas encore {% if config.actif %}configuré{% else %}activé{% endif %}.
+  {% if user.is_staff %}Renseignez votre compte WhatsApp Business dans <a href="{% url 'admin:messagerie_configurationwhatsapp_changelist' %}">Paramètres → Configuration WhatsApp</a>.{% endif %}
+  Le guide d'installation explique comment créer le compte et les modèles de messages.</li></ul>
+{% endif %}
+<div class="grille">
+  <div class="indicateur vert"><div class="libelle">Producteurs qui ont accepté WhatsApp</div><div class="valeur">{{ abonnes }}</div><div class="detail">Case à cocher sur la fiche du producteur</div></div>
+  <div class="indicateur orange"><div class="libelle">En attente d'envoi</div><div class="valeur">{{ en_attente }}</div><div class="detail">Envoi automatique toutes les minutes quand internet est disponible</div></div>
+</div>
+<form class="filtres carte" method="get">
+  <label>Recherche<input type="search" name="q" value="{{ q }}" placeholder="Producteur, numéro…"></label>
+  <label>Statut<select name="statut"><option value="">Tous</option>{% for v, l in statuts %}<option value="{{ v }}" {% if request.GET.statut == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Type<select name="type_message"><option value="">Tous</option>{% for v, l in types %}<option value="{{ v }}" {% if request.GET.type_message == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <button class="btn" type="submit">Filtrer</button>
+</form>
+<div class="tableau-conteneur"><table>
+  <thead><tr><th>Date</th><th>Type</th><th>Producteur</th><th>Numéro</th><th>Message</th><th>Statut</th><th></th></tr></thead>
+  <tbody>{% for m in object_list %}<tr>
+    <td>{{ m.cree_le|date:"d/m/Y H:i" }}</td><td>{{ m.get_type_message_display }}</td>
+    <td>{% if m.producteur %}<a href="{{ m.producteur.get_absolute_url }}">{{ m.producteur.nom_complet }}</a>{% endif %}</td>
+    <td>+{{ m.numero }}</td><td>{{ m.apercu|truncatechars:90 }}</td>
+    <td>{% if m.statut == "envoye" %}<span class="badge vert">Envoyé</span>{% elif m.statut == "echec" %}<span class="badge rouge" title="{{ m.erreur }}">Échec</span><br><small>{{ m.erreur|truncatechars:60 }}</small>{% else %}<span class="badge orange">En attente</span>{% endif %}</td>
+    <td>{% if m.statut == "echec" %}<form method="post" action="{% url 'messagerie:renvoyer' m.pk %}">{% csrf_token %}<button class="btn petit secondaire">Renvoyer</button></form>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="7" class="vide">Aucun message pour le moment.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "_pagination.html" %}
+{% endblock %}

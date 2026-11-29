@@ -22,6 +22,7 @@ ROLES = {
     "Administrateur": {
         "core": "add change delete view", "producteurs": "add change delete view", "achats": "add change delete view",
         "paiements": "add change delete view", "stocks": "add change delete view", "auth": "add change delete view",
+        "messagerie": "add change delete view",
     },
     "Agent d'achat": {
         "core": "view", "producteurs": "add change view", "achats": "add change view", "paiements": "view",
@@ -29,7 +30,7 @@ ROLES = {
     },
     "Comptable": {
         "core": "view", "producteurs": "view", "achats": "view", "paiements": "add change delete view",
-        "stocks": "view",
+        "stocks": "view", "messagerie": "add view",
     },
     "Magasinier": {
         "core": "view", "producteurs": "view", "achats": "view", "paiements": "view", "stocks": "add change view",

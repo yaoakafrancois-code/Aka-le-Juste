@@ -12,6 +12,7 @@ urlpatterns = [
     path("achats/", include("achats.urls")),
     path("paiements/", include("paiements.urls")),
     path("stocks/", include("stocks.urls")),
+    path("messages/", include("messagerie.urls")),
     path("connexion/", auth_views.LoginView.as_view(), name="login"),
     path("deconnexion/", auth_views.LogoutView.as_view(), name="logout"),
     path("parametres/", admin.site.urls),

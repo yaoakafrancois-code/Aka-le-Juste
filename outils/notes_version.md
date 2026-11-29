@@ -1,5 +1,9 @@
 ## Nouveautés
 
+- **1.3.0 – Messages WhatsApp** : reçu de pesée et avis de paiement envoyés au producteur sur WhatsApp (API officielle
+  de Meta), annonces à tous les producteurs ou à une section, file d'attente quand il n'y a pas internet. Fonction
+  désactivée par défaut ; mise en route expliquée dans le guide (section 4).
+
 - **1.2.0 – Une seule culture par installation** : la culture (Café-Cacao, Hévéa ou Palmier à huile) se choisit une
   seule fois, à l'installation. Ensuite le logiciel ne présente plus que cette culture : plus d'écran de choix, plus
   de bouton pour changer. Après une mise à jour, l'administrateur fait ce choix une fois au premier démarrage.

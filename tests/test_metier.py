@@ -570,3 +570,116 @@ class MiseAJourChoixCultureTests(TestCase):
         self.client.post("/filiere/", {"f": "hevea", "confirmer": "1", "prix_caoutchouc": "400"})
         from core.models import Cooperative
         self.assertFalse(Cooperative.objects.get().culture_choisie)
+
+
+class FausseReponse:
+    def __init__(self, corps):
+        self.corps = corps
+
+    def read(self):
+        return self.corps
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+@override_settings(ALLOWED_HOSTS=["testserver"])
+class WhatsAppTests(Donnees):
+    def setUp(self):
+        from messagerie.models import ConfigurationWhatsApp
+
+        self.config = ConfigurationWhatsApp.objects.create(actif=True, identifiant_numero="123456",
+                                                           jeton_acces="JETON-TEST")
+        Producteur.objects.filter(pk=self.producteur.pk).update(telephone="07 12 34 56 78", accepte_whatsapp=True)
+        self.producteur.refresh_from_db()
+
+    def test_numeros(self):
+        from messagerie.services import numero_international
+
+        self.assertEqual(numero_international("07 12 34 56 78"), "2250712345678")
+        self.assertEqual(numero_international("+225 07 12 34 56 78"), "2250712345678")
+        self.assertEqual(numero_international("00225 0712345678"), "2250712345678")
+        self.assertIsNone(numero_international("12"))
+
+    def test_recu_mis_en_file_apres_la_pesee(self):
+        from messagerie.models import MessageWhatsApp
+
+        with self.captureOnCommitCallbacks(execute=True):
+            achat = self.achat()
+        message = MessageWhatsApp.objects.get()
+        self.assertEqual((message.type_message, message.numero, message.achat), ("recu", "2250712345678", achat))
+        self.assertEqual(message.parametres[1], achat.numero)
+        self.assertIn("280 000", message.apercu)
+
+    def test_pas_de_message_sans_accord_ou_si_desactive(self):
+        from messagerie.models import MessageWhatsApp
+
+        Producteur.objects.filter(pk=self.producteur.pk).update(accepte_whatsapp=False)
+        self.producteur.refresh_from_db()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.achat()
+        Producteur.objects.filter(pk=self.producteur.pk).update(accepte_whatsapp=True)
+        self.producteur.refresh_from_db()
+        self.config.actif = False
+        self.config.save()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.achat()
+        self.assertFalse(MessageWhatsApp.objects.exists())
+
+    def test_envoi_reussi_echec_et_hors_ligne(self):
+        import json
+        import urllib.error
+
+        from messagerie.models import MessageWhatsApp
+        from messagerie.services import envoyer_en_attente
+
+        with self.captureOnCommitCallbacks(execute=True):
+            Paiement.objects.create(campagne=self.campagne, producteur=self.producteur, montant=Decimal("10000"))
+        message = MessageWhatsApp.objects.get(type_message="paiement")
+        requetes = []
+
+        def hors_ligne(requete, timeout):
+            raise urllib.error.URLError("pas de réseau")
+
+        self.assertEqual(envoyer_en_attente(ouvrir=hors_ligne), 0)
+        message.refresh_from_db()
+        self.assertEqual((message.statut, message.tentatives), ("en_attente", 1))
+
+        def meta(requete, timeout):
+            requetes.append(requete)
+            return FausseReponse(b'{"messages": [{"id": "wamid.ABC"}]}')
+
+        self.assertEqual(envoyer_en_attente(ouvrir=meta), 1)
+        message.refresh_from_db()
+        self.assertEqual((message.statut, message.identifiant_meta), ("envoye", "wamid.ABC"))
+        corps = json.loads(requetes[0].data)
+        self.assertEqual(requetes[0].full_url, "https://graph.facebook.com/v21.0/123456/messages")
+        self.assertEqual(requetes[0].get_header("Authorization"), "Bearer JETON-TEST")
+        self.assertEqual((corps["to"], corps["template"]["name"]), ("2250712345678", "paiement_producteur"))
+
+        autre = MessageWhatsApp.objects.create(type_message="annonce", numero="2250700000000", modele="x")
+
+        def refus(requete, timeout):
+            import io
+            raise urllib.error.HTTPError(requete.full_url, 400, "Bad Request", {},
+                                         io.BytesIO(b'{"error": {"message": "Template does not exist"}}'))
+
+        envoyer_en_attente(ouvrir=refus)
+        autre.refresh_from_db()
+        self.assertEqual(autre.statut, "echec")
+        self.assertIn("Template does not exist", autre.erreur)
+
+    def test_pages(self):
+        from unittest import mock
+
+        admin = User.objects.create_superuser("admin", "admin@example.com", "motdepasse123")
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get("/messages/").status_code, 200)
+        with mock.patch("messagerie.views.envoyer_en_attente", return_value=0):
+            r = self.client.post("/messages/annonce/", {"texte": "Prix du jour : 2 900 F/kg"})
+        self.assertRedirects(r, "/messages/")
+        from messagerie.models import MessageWhatsApp
+        self.assertEqual(MessageWhatsApp.objects.get().type_message, "annonce")

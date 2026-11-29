@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "achats",
     "paiements",
     "stocks",
+    "messagerie",
 ]
 
 MIDDLEWARE = [

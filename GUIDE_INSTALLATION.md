@@ -79,7 +79,40 @@ au retour du Wi-Fi. Laissez l'application ouverte, ou en arrière-plan, pendant 
 
 Sans l'application, la tablette peut aussi ouvrir l'adresse dans Chrome.
 
-## 4. Sauvegardes (très important)
+## 4. Messages WhatsApp aux producteurs (facultatif)
+
+CacaoCoop peut envoyer au producteur, sur WhatsApp, son **reçu après chaque pesée**, un **avis après chaque
+paiement** et des **annonces** (prix du jour, informations). Les envois utilisent l'API officielle de Meta
+(WhatsApp Business). Il faut un accès internet sur l'ordinateur principal. Sans connexion, les messages attendent
+et partent automatiquement au retour du réseau.
+
+**Ce qu'il vous faut** : un compte Meta Business, un numéro de téléphone réservé à la coopérative (il ne doit pas
+déjà servir à l'application WhatsApp), et un moyen de paiement chez Meta. Meta facture les messages envoyés par
+l'entreprise selon le pays.
+
+1. Sur **business.facebook.com**, créez le compte de la coopérative. Puis, sur **developers.facebook.com**, créez une
+   application de type « Entreprise » et ajoutez-lui le produit **WhatsApp**. Ajoutez et vérifiez votre numéro.
+2. Notez l'**identifiant du numéro** (« Phone number ID »). Créez un **utilisateur système** avec un **jeton d'accès
+   permanent** (autorisations `whatsapp_business_messaging` et `whatsapp_business_management`).
+3. Dans le **WhatsApp Manager**, créez ces trois **modèles de message**, en langue **Français**, catégorie **Utilité**
+   (« Utility »), puis attendez leur approbation par Meta :
+
+   - `recu_achat` :
+     > Bonjour {{1}}, voici votre reçu n° {{2}} du {{3}} : {{4}} kg de {{5}}. Montant : {{6}} FCFA. Merci pour votre livraison. {{7}}
+   - `paiement_producteur` :
+     > Bonjour {{1}}, un paiement de {{2}} FCFA vous a été fait ({{3}}). Reste dû par la coopérative : {{4}} FCFA. {{5}}
+   - `annonce_cooperative` (catégorie Marketing) :
+     > Message de {{1}} : {{2}}
+
+4. Dans CacaoCoop : **Paramètres → Configuration WhatsApp**. Collez l'identifiant du numéro et le jeton, cochez
+   **envois WhatsApp activés**, puis enregistrez.
+5. Sur la fiche de chaque producteur qui est d'accord, cochez **« accepte de recevoir ses reçus par WhatsApp »**.
+   **Ne cochez jamais cette case sans son accord** : Meta l'exige, et un producteur peut bloquer votre numéro.
+
+Le suivi des envois se trouve dans **Paiements → Messages WhatsApp** : messages envoyés, en attente ou en échec (avec
+la raison), bouton « Envoyer maintenant » et bouton « Envoyer une annonce ».
+
+## 5. Sauvegardes (très important)
 
 Toutes les données sont sur l'ordinateur principal, dans le dossier `data` de l'installation. Faites une sauvegarde
 **au moins chaque semaine**, sur une clé USB :
@@ -87,7 +120,7 @@ Toutes les données sont sur l'ordinateur principal, dans le dossier `data` de l
 - menu Démarrer → CacaoCoop → **Sauvegarder les données**. La copie va dans le dossier `sauvegardes` ;
 - copiez ensuite ce dossier sur une clé USB, que vous rangez ailleurs que l'ordinateur.
 
-## 5. Mise à jour et désinstallation
+## 6. Mise à jour et désinstallation
 
 - **Mettre à jour** : lancez le nouveau `Installer-CacaoCoop.exe`. Les données sont conservées. Faites quand même
   une sauvegarde avant.
